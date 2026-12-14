@@ -443,7 +443,7 @@ function rewardTile(){
 function vRewards(){
  const x=stats(),l=rewards(),st=S.settings;
  return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><h1>Belohnungen</h1></div></div>
- <div class="hero" style="background:linear-gradient(135deg,#6d3fd6,#9b59d0)"><div class="small" style="opacity:.9;font-weight:600">Deine Punkte · 1 Punkt = 1 €</div><div class="big">${x.points} <span style="font-size:22px;opacity:.85">= ${eur0.format(x.points)}</span></div>
+ <div class="hero" style="background:linear-gradient(135deg,#6d3fd6,#9b59d0)"><div class="small" style="opacity:.9;font-weight:600">Deine Punkte · 1 Punkt = 1 €</div><div class="big">${x.points}</div>
   <div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsGym}</b>pro Training</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsRead}</b>pro Lesetag</div></div></div>
  <div class="sec">Wunschliste</div>
  ${l.map(r=>{const can=x.points>=r.cost;return `<div class="card" style="--c:var(--rw)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b data-rw="${r.id}" role="button" tabindex="0" style="cursor:pointer;flex:1">${esc(r.name)}</b><span class="mute">${r.cost} Punkte</span></div>
@@ -752,7 +752,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.13</p>`;
+ <p class="small mute">Tracking · Version 0.14</p>`;
 }
 
 function trashItems(){
