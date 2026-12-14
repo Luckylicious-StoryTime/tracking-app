@@ -19,7 +19,7 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f4f8,#0d0e13);--card:light-dark(#fff,#191b23);--ink:light-dark(#14161c,#f1f2f6);--mute:light-dark(#686d7d,#979cab);--line:light-dark(#e3e5ed,#2a2d39);--soft:light-dark(#eceef4,#22252f);
---fin:#4b56d2;--body:#1f8fd1;--gym:#1fa463;--read:#e8930c;--warn:#f26a1b;--bad:#e0464b;
+--fin:#4b56d2;--abo:#e0569a;--body:#1f8fd1;--gym:#1fa463;--read:#e8930c;--warn:#f26a1b;--bad:#e0464b;
 --r:22px;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -96,6 +96,17 @@ nav .brand{display:none}
 .kv button b{display:block;font:700 20px "Inter Tight",sans-serif}.kv button span{font-size:13px;color:var(--mute)}
 .kv b{display:block;font:700 20px "Inter Tight",sans-serif}
 .kv span{font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
+.kv4{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.kv4>*{background:var(--card);border-radius:16px;padding:12px 14px;text-align:left;min-height:68px}
+.kv4 b{display:block;font:700 20px "Inter Tight",sans-serif}.kv4 span{font-size:13px;color:var(--mute)}
+.kv4 .r{text-align:right}
+.kv4 .ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:108px;height:108px;min-height:0;border-radius:50%;background:var(--bg);padding:0;display:grid;place-items:center}
+.kv4 .ring svg{position:absolute;left:7px;top:7px;width:94px;height:94px;transform:rotate(-90deg)}
+.kv4 .ring b{font-size:22px;line-height:1}.kv4 .ring span{font-size:11px;display:block;text-align:center}
+.tag{font-style:normal;display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;margin-top:4px}
+.tag.ok{background:color-mix(in srgb,var(--gym) 16%,transparent);color:var(--gym)}.tag.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}.tag.grey{background:var(--soft);color:var(--mute)}
+.alert{border:1.5px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--card));border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px}
 .mnav{display:flex;align-items:center;gap:4px}
 .mnav button{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center}
 .mnav button svg{width:20px;height:20px}
@@ -340,6 +351,7 @@ function vHome(){
   {c:'var(--body)',i:'scale',b:'Wiegen',s:weighed?`${n1(W.last.y)} kg eingetragen`:'Heute noch nicht gewogen',done:weighed,act:'body'},
   lastWaist>=6?{c:'var(--body)',i:'tape',b:'Bauchumfang messen',s:B.last?`Zuletzt vor ${lastWaist} Tagen`:'Noch kein Wert',done:false,act:'body'}:null,
   {c:'var(--gym)',i:'gym',b:'Training',s:gymT?'Heute erledigt':thisW>=S.settings.goal?`Woche geschafft (${thisW}×)`:'Diese Woche noch offen',done:gymT,act:'gym'},
+  ...abos(ymOf(t)).l.filter(x=>x.d&&x.d.days<=30).map(x=>({c:'var(--warn)',i:'wallet',b:`${x.f.name} kündigen?`,s:`Frist bis ${fmtD(x.d.dl)} · noch ${x.d.days} Tage`,done:false,act:'abo:'+x.f.id})),
   {c:'var(--read)',i:'book',b:'15 Minuten lesen',s:readT?'Heute erledigt':`${readM} Tage im ${MON[d.getMonth()]}`,done:readT,act:'read'}
  ].filter(Boolean);
  return demoBar()+head(hello+', '+esc(S.settings.people[0]),`${WD[d.getDay()]==='So'?'Sonntag':fmtDay(t)==='Heute'?d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):''}`)+
@@ -379,11 +391,12 @@ function vFin(){
  return demoBar()+head('Finanzen',monthName(ym),mnav('fin',ym))+
  `<div class="hero" style="--c:var(--fin)"><div class="small" style="opacity:.9;font-weight:600">Noch verfügbar</div><div class="big">${eur.format(F.rest)}</div>
   <div class="bar"><i style="width:${(used*100).toFixed(0)}%"></i></div><div class="small" style="opacity:.9">${pct(used)} des Budgets verbraucht</div></div>
- <div class="kv" style="margin-bottom:14px">
-  <div><b>${eur0.format(F.income)}</b><span>Budget (Einnahmen)</span></div>
-  <div><b>${eur0.format(F.fixed)}</b><span>Fixkosten</span></div>
-  <div><b>${eur0.format(F.spent)}</b><span>Ausgaben</span></div>
-  <button data-fs="rate" style="text-align:left;background:var(--card);border-radius:16px;padding:12px 14px"><b>${F.rate==null?'–':pct(F.rate)}</b><span>Sparrate ›</span></button>
+ <div class="kv4">
+  <div><b>${eur0.format(F.income)}</b><span>Budget</span></div>
+  <button data-fs="fixed" class="r"><b>${eur0.format(F.fixed)}</b><span>Fixkosten</span></button>
+  <button data-fs="list"><b>${eur0.format(F.spent)}</b><span>Ausgaben</span></button>
+  <a href="#abos" class="r" style="color:inherit;text-decoration:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--abo) 55%,transparent)"><b>${eur0.format(abos(ym).total)}</b><span>Abos ›</span></a>
+  <button class="ring" data-fs="rate" aria-label="Sparrate"><svg viewBox="0 0 40 40"><circle r="16" cx="20" cy="20" fill="none" stroke="var(--soft)" stroke-width="5"/>${F.rate>0?`<circle r="16" cx="20" cy="20" fill="none" stroke="var(--gym)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,F.rate*100).toFixed(1)} 100"/>`:''}</svg><div><b>${F.rate==null?'–':pct(F.rate)}</b><span>Sparrate</span></div></button>
  </div>
  <div class="split"><div class="card"><h2>Einnahmen</h2>${[...F.bySrc].map(([k,v])=>`<div class="li" style="padding-inline:0"><div class="d"><b>${esc(k)}</b></div><div class="a">${eur.format(v)}</div></div>`).join('')}
   <div class="li" style="padding-inline:0"><div class="d"><b>Gesamt</b></div><div class="a plus">${eur.format(F.income)}</div></div>
@@ -396,6 +409,31 @@ function vFin(){
  ${finShow==='cmp'?`<div class="list">${[{m:ym,f:F},...prev].map(({m,f})=>`<div class="li"><div class="d"><b>${monthName(m)}</b><span>Budget ${eur0.format(f.income)} · Ausgaben ${eur0.format(f.spent+f.fixed)}</span></div><div class="a ${f.rest>=0?'plus':''}">${eur0.format(f.rest)}</div></div>`).join('')}</div>`:''}`;
 }
 
+const isAbo=f=>f.cat==='abos';
+function aboDeadline(f){
+ if(f.term!=='fixed'||!f.end)return null;
+ const t=today(),addM=(d,n)=>{const x=parse(d);const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return ymd(x)};
+ let end=f.end,n=0;const ren=f.renew||12,not=f.notice||1;
+ while(addM(end,-not)<t&&n++<400)end=addM(end,ren);
+ const dl=addM(end,-not);return {end,dl,days:dayNo(dl)-dayNo(t)};
+}
+function abos(ym){const l=fixedIn(ym).filter(isAbo).map(f=>({f,d:aboDeadline(f)}));return {l,total:sum(l.map(x=>x.f))}}
+const fmtD=d=>parse(d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+function aboTag(x){const {f,d}=x;
+ if(!d)return '<div><em class="tag ok">Monatlich kündbar</em></div>';
+ if(d.days<=30)return `<div><em class="tag warn">Kündigen bis ${fmtD(d.dl)}</em></div>`;
+ return `<div><em class="tag grey">Läuft bis ${fmtD(d.end)} · Frist ${f.notice||1} Mon.</em></div>`}
+function vAbos(){
+ const A=abos(ymOf(today())),P=S.settings.people;
+ const soon=A.l.filter(x=>x.d&&x.d.days<=30).sort((a,b)=>a.d.days-b.d.days);
+ const l=[...A.l].sort((a,b)=>(a.d?a.d.days:1e9)-(b.d?b.d.days:1e9)||b.f.amount-a.f.amount);
+ return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#finanzen" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><h1>Abos</h1></div></div>
+ <div class="hero" style="--c:var(--abo)"><div class="small" style="opacity:.9;font-weight:600">${A.l.length} ${A.l.length===1?'Abo':'Abos'} · pro Monat</div><div class="big">${eur.format(A.total)}</div><div class="small" style="opacity:.9;margin-top:6px">= ${eur0.format(A.total*12)} im Jahr</div></div>
+ ${soon.map(x=>`<div class="alert"><b style="color:var(--warn)">Bald kündigen?</b><br>${esc(x.f.name)}: Kündigung bis <b>${fmtD(x.d.dl)}</b> (${x.d.days===0?'heute':'noch '+x.d.days+' Tage'}), sonst ${x.f.renew===1?'1 Monat':(x.f.renew||12)+' Monate'} weiter.</div>`).join('')}
+ <div class="list">${l.map(x=>`<div class="li" data-fx="${x.f.id}" role="button" tabindex="0" style="cursor:pointer"><div class="d"><b>${esc(x.f.name)}</b><span>${x.f.bill==='y'?eur.format(x.f.yearAmt||x.f.amount*12)+' jährlich':'monatlich'} · ${esc(P[x.f.payer||0])}</span>${aboTag(x)}</div><div class="a">${eur.format(x.f.amount)}</div></div>`).join('')||'<div class="li mute">Noch keine Abos. Alles, was du unter Fixkosten mit der Kategorie Abos anlegst, erscheint hier.</div>'}</div>
+ <button class="btn ghost full" data-act="abo">${ic('plus')}Abo hinzufügen</button>
+ <p class="small mute">Abos sind Fixkosten mit der Kategorie „Abos“. Sie stehen auch unter Fixkosten und werden jeden Monat vom Budget abgezogen. Jährliche Abos zählen mit einem Zwölftel pro Monat.</p>`;
+}
 function fixedView(F){
  const P=S.settings.people,tot=F.fixed,by=[0,1].map(i=>F.fx.filter(f=>(f.payer||0)===i));
  const sums=by.map(sum),share=tot?sums[0]/tot*100:50;
@@ -486,14 +524,14 @@ function vSet(){
   <label class="btn ghost full">Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label>
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
- <p class="small mute">Tracking · Version 0.2</p>`;
+ <p class="small mute">Tracking · Version 0.3</p>`;
 }
 
-const VIEWS={home:vHome,finanzen:vFin,koerper:vBody,training:vGym,lesen:vRead,einstellungen:vSet};
+const VIEWS={home:vHome,finanzen:vFin,abos:vAbos,koerper:vBody,training:vGym,lesen:vRead,einstellungen:vSet};
 function render(){
- const a=AREAS.find(x=>x.id===view)||AREAS[0];
- $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>`<a href="#${x.id}" class="${x.id===view?'on':''}" style="--c:${x.c}" ${x.id===view?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`).join('');
- $('#main').innerHTML=VIEWS[a.id]();
+ const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='abos'?'finanzen':a.id;
+ $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>`<a href="#${x.id}" class="${x.id===navId?'on':''}" style="--c:${x.c}" ${x.id===navId?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`).join('');
+ $('#main').innerHTML=VIEWS[view]?VIEWS[view]():VIEWS.home();
 }
 function route(){const h=location.hash.slice(1);view=VIEWS[h]?h:'home';render();window.scrollTo(0,0)}
 
@@ -552,22 +590,48 @@ function sBody(){
    [['weight',wv],['waist',bv]].forEach(([t,v])=>{if(v>0){list(t).filter(x=>x.date===d).forEach(x=>{x.del=true;x.u=Date.now()});put({t,value:v,date:d})}});
    close();toast('Gespeichert')}});
 }
-function sFixed(id){
- const f=id?S.fixed[id]:null;let sel=f?f.cat:'wohnen',payer=f?(f.payer||0):0;
- sheet(sheetHead(f?'Fixkosten bearbeiten':'Fixkosten')+`<form id="frm" style="--c:var(--fin)">
- <label class="f"><span>Name</span><input name="name" value="${esc(f?.name||'')}" placeholder="z. B. Miete" required ${f?'':'autofocus'}></label>
- <label class="f"><span>Betrag pro Monat</span><input name="amount" inputmode="decimal" value="${fmtAmt(f?.amount)}" placeholder="0,00" required></label>
+function sFixed(id,preCat){
+ const f=id?S.fixed[id]:null;let sel=f?f.cat:(preCat||'wohnen'),payer=f?(f.payer||0):0,bill=f?.bill||'m',term=f?.term||'monthly',notice=f?.notice||1,renew=f?.renew||12;
+ const chip=(grp,val,cur,label)=>`<button type="button" data-g="${grp}" data-v="${val}" class="${String(val)===String(cur)?'on':''}">${label}</button>`;
+ sheet(sheetHead(f?(isAbo(f)?'Abo bearbeiten':'Fixkosten bearbeiten'):(sel==='abos'?'Abo':'Fixkosten'))+`<form id="frm" style="--c:${sel==='abos'?'var(--abo)':'var(--fin)'}">
+ <label class="f"><span>Name</span><input name="name" value="${esc(f?.name||'')}" placeholder="${sel==='abos'?'z. B. Netflix':'z. B. Miete'}" required ${f?'':'autofocus'}></label>
+ <div class="f"><span id="amtL">${bill==='y'?'Betrag pro Jahr':'Betrag pro Monat'}</span><input name="amount" inputmode="decimal" value="${fmtAmt(bill==='y'?(f?.yearAmt??(f?f.amount*12:null)):f?.amount)}" placeholder="0,00" required>
+  <div class="chips abo" style="margin-top:8px">${chip('bill','m',bill,'monatlich')}${chip('bill','y',bill,'jährlich')}</div></div>
  <div class="f"><span>Wer zahlt?</span><div class="chips" id="pay">${S.settings.people.map((n,i)=>`<button type="button" data-p="${i}" class="${i===payer?'on':''}">${esc(n)}</button>`).join('')}</div></div>
  <div class="f"><span>Kategorie</span><div class="chips" id="cats">${CATS.map(c=>`<button type="button" data-c="${c.id}" class="${c.id===sel?'on':''}">${c.name}</button>`).join('')}</div></div>
- <p class="small mute" style="margin-top:-4px">Wird jeden Monat automatisch vom Budget abgezogen.</p>
- <div class="stack"><button class="btn full" style="--c:var(--fin)">Speichern</button>${f?'<button type="button" class="btn ghost full" id="end" style="color:var(--bad)">Ab diesem Monat beenden</button>':''}</div></form>`,s=>{
-  s.querySelector('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;sel=b.dataset.c;s.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b))};
+ <div class="abo">
+  <div class="f"><span>Laufzeit</span><div class="chips">${chip('term','monthly',term,'Monatlich kündbar')}${chip('term','fixed',term,'Feste Laufzeit')}</div></div>
+  <div class="fixonly">
+   <label class="f"><span>Läuft bis (Ende der aktuellen Laufzeit)</span><input type="date" name="end" value="${f?.end||''}"></label>
+   <div class="f"><span>Kündigungsfrist</span><div class="chips">${[1,2,3,6].map(n=>chip('notice',n,notice,n===1?'1 Monat':n+' Monate')).join('')}</div></div>
+   <div class="f"><span>Wenn nicht gekündigt</span><div class="chips">${chip('renew',1,renew,'monatlich weiter')}${chip('renew',12,renew,'12 Monate weiter')}${chip('renew',24,renew,'24 Monate weiter')}</div></div>
+   <p class="small" id="calc" style="background:color-mix(in srgb,var(--abo) 10%,transparent);border-radius:12px;padding:9px 12px;margin-top:-4px"></p>
+  </div>
+ </div>
+ <p class="small mute" style="margin-top:0">Wird jeden Monat automatisch vom Budget abgezogen${bill==='y'?'':''}.</p>
+ <div class="stack"><button class="btn full" id="sv" style="--c:${sel==='abos'?'var(--abo)':'var(--fin)'}">Speichern</button>${f?'<button type="button" class="btn ghost full" id="end" style="color:var(--bad)">Ab diesem Monat beenden</button>':''}</div></form>`,s=>{
+  const upd=()=>{const ab=sel==='abos';s.querySelectorAll('.abo').forEach(x=>x.hidden=!ab);s.querySelector('.fixonly').hidden=!(ab&&term==='fixed');
+   if(!ab)bill='m';s.querySelector('#amtL').textContent=bill==='y'?'Betrag pro Jahr':'Betrag pro Monat';
+   const c=s.querySelector('#calc'),end=s.querySelector('[name=end]').value;
+   c.innerHTML=end?(()=>{const d=aboDeadline({term:'fixed',end,notice,renew});return `Die App rechnet: <b>kündigen bis ${fmtD(d.dl)}</b>. 30 Tage vorher erscheint ein Hinweis auf der Startseite.`})():'Trag das Laufzeitende ein, dann rechnet die App den letzten Kündigungstag aus.'};
+  upd();s.querySelector('[name=end]').oninput=upd;
+  s.querySelector('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;sel=b.dataset.c;s.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b));upd()};
   s.querySelector('#pay').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;payer=+b.dataset.p;s.querySelectorAll('#pay button').forEach(x=>x.classList.toggle('on',x===b))};
+  s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,v=b.dataset.v;if(g==='bill')bill=v;if(g==='term')term=v;if(g==='notice')notice=+v;if(g==='renew')renew=+v;
+   s.querySelectorAll(`[data-g="${g}"]`).forEach(x=>x.classList.toggle('on',x===b));upd()});
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),a=toNum(fd.get('amount'));if(!(a>0))return bad(e.target.amount);
+   const ab=sel==='abos';if(ab&&term==='fixed'&&!fd.get('end')){const el=e.target.end;el.style.borderColor='var(--bad)';el.focus();return toast('Bitte das Laufzeitende eintragen')}
    const ym=ymOf(today());
-   if(f&&f.from<ym){f.to=addMonths(ym,-1);f.u=Date.now()} // Historie behalten, neue Version ab jetzt
-   const nid=f&&f.from>=ym?f.id:uid();
-   S.fixed[nid]={id:nid,name:fd.get('name').trim(),amount:a,cat:sel,payer,from:f&&f.from>=ym?f.from:ym,u:Date.now()};save();close();render();toast('Fixkosten gespeichert')};
+   const money=f&&!(f.amount===(bill==='y'?a/12:a)&&(f.payer||0)===payer);
+   const extra=ab?{bill,yearAmt:bill==='y'?a:undefined,term,end:term==='fixed'?fd.get('end'):undefined,notice,renew}:{};
+   const base={name:fd.get('name').trim(),amount:bill==='y'?Math.round(a/12*100)/100:a,cat:sel,payer,...extra};
+   if(f&&!money){Object.assign(f,{bill:undefined,yearAmt:undefined,term:undefined,end:undefined},base,{u:Date.now()})} // nur Details geändert: gleicher Eintrag
+   else{
+    if(f&&f.from<ym){f.to=addMonths(ym,-1);f.u=Date.now()} // Betrag geändert: Historie behalten, neue Version ab jetzt
+    const nid=f&&f.from>=ym?f.id:uid();
+    S.fixed[nid]={id:nid,...base,from:f&&f.from>=ym?f.from:ym,u:Date.now()};
+   }
+   save();close();render();toast(ab?'Abo gespeichert':'Fixkosten gespeichert')};
   const end=s.querySelector('#end');if(end)end.onclick=()=>{const ym=ymOf(today());f.to=addMonths(ym,-1);if(f.to<f.from)f.del=true;f.u=Date.now();save();close();render();toast(`${f.name} beendet`)};
  });
 }
@@ -584,7 +648,7 @@ function toggleDay(t,d){
  else{put({t,date:d});toast(t==='read'?'Lesetag eingetragen':'Training eingetragen')}
 }
 function act(a){
- if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();
+ if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a.startsWith('abo:'))sFixed(a.slice(4));
  else if(a==='gym'){if(dates('training').has(today()))toggleDay('training',today());else{put({t:'training',date:today()});const n=weeksBack(1)[0].n;toast(n>=S.settings.goal?`Stark! ${n}× diese Woche, Woche geschafft`:'Training eingetragen')}}
  else if(a==='read')toggleDay('read',today());
 }
