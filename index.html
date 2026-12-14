@@ -644,31 +644,52 @@ function shelf(){
  const b=list('book'),cur=b.filter(x=>x.status!=='done').sort((a,c)=>c.u-a.u),y=String(bookYear);
  const done=b.filter(x=>x.status==='done'&&(x.date||'').slice(0,4)===y).sort((a,c)=>a.date<c.date?1:-1);
  const comics=done.filter(x=>x.kind==='comic').length,books=done.length-comics;
- const row=x=>`<div class="li" data-book="${x.id}" role="button" tabindex="0" style="cursor:pointer"><span class="ic" style="flex:none;width:34px;height:44px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--read) ${x.status==='done'?'85%':'25%'},transparent);color:#fff;font-weight:700;font-size:13px">${x.kind==='comic'?'C':'B'}</span><div class="d"><b>${esc(x.title)}</b><span>${esc(x.author||'')}${x.author?' · ':''}${x.status==='done'?'fertig '+fmtD(x.date):'angefangen '+fmtD(x.start||x.date)}</span></div>${x.stars?`<div class="a" style="color:var(--read)">${'★'.repeat(x.stars)}</div>`:''}</div>`;
+ const row=x=>`<div class="li" data-book="${x.id}" role="button" tabindex="0" style="cursor:pointer">${x.cover?`<img src="${esc(x.cover)}" alt="" loading="lazy" style="flex:none;width:40px;height:58px;object-fit:cover;border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.18);background:var(--soft)">`:`<span class="ic" style="flex:none;width:40px;height:58px;border-radius:5px;display:grid;place-items:center;background:color-mix(in srgb,var(--read) ${x.status==='done'?'85%':'25%'},transparent);color:#fff;font-weight:700;font-size:13px">${x.kind==='comic'?'C':'B'}</span>`}<div class="d"><b>${esc(x.title)}</b><span>${esc(x.author||'')}${x.author?' · ':''}${x.status==='done'?'fertig '+fmtD(x.date):'angefangen '+fmtD(x.start||x.date)}</span></div>${x.stars?`<div class="a" style="color:var(--read)">${'★'.repeat(x.stars)}</div>`:''}</div>`;
  return `<div class="sec" style="display:flex;justify-content:space-between;align-items:center"><span>Bücherregal</span></div>
  <div class="kv4" style="margin-bottom:12px"><div style="--c:var(--read)"><b>${done.length}</b><span>Gelesen ${y}</span></div><div class="r"><b>${books} · ${comics}</b><span>Bücher · Comics</span></div></div>
  <div style="display:flex;justify-content:flex-end;margin:-4px 0 8px"><div class="mnav"><button data-by="-1" aria-label="Vorjahr">${ic('left')}</button><button data-by="1" aria-label="Nächstes Jahr" ${bookYear>=+today().slice(0,4)?'disabled style="opacity:.35"':''}>${ic('right')}</button></div></div>
  ${cur.length?`<div class="sec">Lese ich gerade</div><div class="list">${cur.map(row).join('')}</div>`:''}
+ ${done.some(x=>x.cover)?`<div class="sec">Regal ${y}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px;margin-bottom:14px">${done.filter(x=>x.cover).map(x=>`<img src="${esc(x.cover)}" alt="${esc(x.title)}" title="${esc(x.title)}" data-book="${x.id}" loading="lazy" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.2);cursor:pointer;background:var(--soft)">`).join('')}</div>`:''}
  <div class="sec">Fertig gelesen ${y}</div><div class="list">${done.map(row).join('')||'<div class="li mute small">Noch nichts in diesem Jahr.</div>'}</div>
  <button class="btn ghost full" data-act="book">${ic('plus')}Buch oder Comic hinzufügen</button>`;
 }
+async function findCovers(q){
+ const out=[];
+ try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=12&q='+encodeURIComponent(q));if(r.ok){const d=await r.json();(d.items||[]).forEach(i=>{const l=i.volumeInfo?.imageLinks;const u=l&&(l.thumbnail||l.smallThumbnail);if(u)out.push(u.replace('http://','https://').replace('&edge=curl',''))})}}catch(e){}
+ if(out.length<4){try{const r=await fetch('https://openlibrary.org/search.json?limit=12&fields=cover_i&q='+encodeURIComponent(q));if(r.ok){const d=await r.json();(d.docs||[]).forEach(x=>{if(x.cover_i)out.push(`https://covers.openlibrary.org/b/id/${x.cover_i}-M.jpg`)})}}catch(e){}}
+ return [...new Set(out)].slice(0,12);
+}
 function sBook(id){
- const x=id?S.entries[id]:null;let kind=x?.kind||'book',status=x?.status||'reading',stars=x?.stars||0;
+ const x=id?S.entries[id]:null;let kind=x?.kind||'book',status=x?.status||'reading',stars=x?.stars||0,cover=x?.cover||'';
  const ch=(g,v,c,l)=>`<button type="button" data-g="${g}" data-v="${v}" class="${String(v)===String(c)?'on':''}">${l}</button>`;
  sheet(sheetHead(x?'Bearbeiten':'Buch oder Comic')+`<form id="frm" style="--c:var(--read)">
  <label class="f"><span>Titel</span><input name="title" value="${esc(x?.title||'')}" required ${x?'':'autofocus'} autocomplete="off"></label>
  <label class="f"><span>Autor (optional)</span><input name="author" value="${esc(x?.author||'')}" autocomplete="off"></label>
+ <div class="f"><span>Cover</span><div style="display:flex;gap:12px;align-items:flex-start">
+  <div id="cv" style="flex:none;width:64px;height:96px;border-radius:6px;background:var(--soft);overflow:hidden;display:grid;place-items:center;color:var(--mute);font-size:12px">${cover?`<img src="${esc(cover)}" style="width:100%;height:100%;object-fit:cover">`:'kein'}</div>
+  <div class="stack" style="flex:1;gap:8px"><button type="button" class="btn ghost" id="csearch" style="min-height:42px">Cover suchen</button>
+  <label class="btn ghost" style="min-height:42px">Foto aufnehmen<input type="file" accept="image/*" id="cphoto" hidden></label>
+  <button type="button" class="btn ghost" id="cdel" style="min-height:36px;color:var(--bad);font-size:14px" ${cover?'':'hidden'}>Cover entfernen</button></div></div>
+  <div id="cres" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px"></div></div>
  <div class="f"><span>Art</span><div class="chips">${ch('kind','book',kind,'Buch')}${ch('kind','comic',kind,'Comic')}</div></div>
  <div class="f"><span>Status</span><div class="chips">${ch('status','reading',status,'Lese ich gerade')}${ch('status','done',status,'Fertig gelesen')}</div></div>
  <div id="dn"><label class="f"><span>Fertig am</span><input type="date" name="date" value="${x?.status==='done'?x.date:today()}" max="${today()}"></label>
  <div class="f"><span>Bewertung (optional)</span><div class="chips">${[1,2,3,4,5].map(n=>ch('stars',n,stars,'★'.repeat(n))).join('')}</div></div></div>
  <button class="btn full" style="--c:var(--read)">Speichern</button>${editBtns(id)}</form>`,s=>{
   const upd=()=>{s.querySelector('#dn').hidden=status!=='done'};upd();
+  const setCover=u=>{cover=u;s.querySelector('#cv').innerHTML=u?`<img src="${esc(u)}" style="width:100%;height:100%;object-fit:cover">`:'kein';s.querySelector('#cdel').hidden=!u};
+  s.querySelector('#cdel').onclick=()=>setCover('');
+  s.querySelector('#csearch').onclick=async()=>{const q=(s.querySelector('[name=title]').value+' '+s.querySelector('[name=author]').value).trim(),res=s.querySelector('#cres');
+   if(!q)return toast('Erst den Titel eingeben');res.innerHTML='<span class="small mute" style="grid-column:1/-1">Suche …</span>';
+   const urls=await findCovers(q);
+   res.innerHTML=urls.length?urls.map(u=>`<img src="${esc(u)}" data-pick="${esc(u)}" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:5px;cursor:pointer;background:var(--soft)">`).join('')+'<span class="small mute" style="grid-column:1/-1">Tipp auf das passende Cover.</span>':'<span class="small mute" style="grid-column:1/-1">Nichts gefunden. Probier es mit einem Foto.</span>';
+   res.querySelectorAll('[data-pick]').forEach(i=>{i.onerror=()=>i.remove();i.onclick=()=>{setCover(i.dataset.pick);res.innerHTML=''}})};
+  s.querySelector('#cphoto').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const w=240,h=Math.round(img.height*w/img.width),c=document.createElement('canvas');c.width=w;c.height=Math.min(h,400);c.getContext('2d').drawImage(img,0,0,w,h);setCover(c.toDataURL('image/jpeg',.75));URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
   s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,v=b.dataset.v;if(g==='kind')kind=v;if(g==='status')status=v;if(g==='stars')stars=stars===+v?0:+v;
    s.querySelectorAll(`[data-g="${g}"]`).forEach(z=>z.classList.toggle('on',g==='stars'?+z.dataset.v===stars:z===b));upd()});
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),wasDone=x?.status==='done';
    const done=status==='done',bb=stats();
-   put({...(x||{}),t:'book',title:fd.get('title').trim(),author:fd.get('author').trim(),kind,status,stars:done&&stars?stars:undefined,start:x?.start||today(),date:done?(fd.get('date')||today()):(x?.start||today())});
+   put({...(x||{}),t:'book',cover:cover||undefined,title:fd.get('title').trim(),author:fd.get('author').trim(),kind,status,stars:done&&stars?stars:undefined,start:x?.start||today(),date:done?(fd.get('date')||today()):(x?.start||today())});
    close();toast(done&&!wasDone?'📚 Glückwunsch, fertig gelesen!':'Gespeichert');celebrate(bb)}});
 }
 
@@ -692,7 +713,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.8</p>`;
+ <p class="small mute">Tracking · Version 0.9</p>`;
 }
 
 function trashItems(){
