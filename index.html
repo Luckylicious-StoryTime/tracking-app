@@ -283,7 +283,7 @@ function seed(){
 /* ---------- Auswertungen ---------- */
 const isSalary=e=>e.src?e.src!=='other':(!e.note||e.note==='Gehalt');
 const incLabel=e=>isSalary(e)?`${S.settings.people[e.person||0]} Gehalt`:(e.note||'Sonstige Einnahme');
-function fixedIn(ym){return Object.values(S.fixed).filter(f=>!f.del&&f.from<=ym&&(!f.to||f.to>=ym))}
+function fixedIn(ym){return Object.values(S.fixed).filter(f=>!f.del&&f.from<=ym&&(!f.to||f.to>=ym)&&!(f.cat==='abos'&&f.term==='fixed'&&f.renew===0&&f.end&&ymOf(f.end)<ym))}
 function fin(ym){
  const inM=e=>ymOf(e.date)===ym;
  const inc=list('income').filter(inM),exp=list('expense').filter(inM),fx=fixedIn(ym);
@@ -351,7 +351,7 @@ function vHome(){
   {c:'var(--body)',i:'scale',b:'Wiegen',s:weighed?`${n1(W.last.y)} kg eingetragen`:'Heute noch nicht gewogen',done:weighed,act:'body'},
   lastWaist>=6?{c:'var(--body)',i:'tape',b:'Bauchumfang messen',s:B.last?`Zuletzt vor ${lastWaist} Tagen`:'Noch kein Wert',done:false,act:'body'}:null,
   {c:'var(--gym)',i:'gym',b:'Training',s:gymT?'Heute erledigt':thisW>=S.settings.goal?`Woche geschafft (${thisW}×)`:'Diese Woche noch offen',done:gymT,act:'gym'},
-  ...abos(ymOf(t)).l.filter(x=>x.d&&x.d.days<=30).map(x=>({c:'var(--warn)',i:'wallet',b:`${x.f.name} kündigen?`,s:`Frist bis ${fmtD(x.d.dl)} · noch ${x.d.days} Tage`,done:false,act:'abo:'+x.f.id})),
+  ...abos(ymOf(t)).l.filter(x=>x.d&&x.d.dl&&x.d.days<=30).map(x=>({c:'var(--warn)',i:'wallet',b:`${x.f.name} kündigen?`,s:`Frist bis ${fmtD(x.d.dl)} · noch ${x.d.days} Tage`,done:false,act:'abo:'+x.f.id})),
   {c:'var(--read)',i:'book',b:'15 Minuten lesen',s:readT?'Heute erledigt':`${readM} Tage im ${MON[d.getMonth()]}`,done:readT,act:'read'}
  ].filter(Boolean);
  return demoBar()+head(hello+', '+esc(S.settings.people[0]),`${WD[d.getDay()]==='So'?'Sonntag':fmtDay(t)==='Heute'?d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):''}`)+
@@ -413,6 +413,7 @@ const isAbo=f=>f.cat==='abos';
 function aboDeadline(f){
  if(f.term!=='fixed'||!f.end)return null;
  const t=today(),addM=(d,n)=>{const x=parse(d);const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return ymd(x)};
+ if(f.renew===0)return {end:f.end,dl:null,days:dayNo(f.end)-dayNo(t),ends:true};
  let end=f.end,n=0;const ren=f.renew||12,not=f.notice||1;
  while(addM(end,-not)<t&&n++<400)end=addM(end,ren);
  const dl=addM(end,-not);return {end,dl,days:dayNo(dl)-dayNo(t)};
@@ -421,11 +422,12 @@ function abos(ym){const l=fixedIn(ym).filter(isAbo).map(f=>({f,d:aboDeadline(f)}
 const fmtD=d=>parse(d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 function aboTag(x){const {f,d}=x;
  if(!d)return '<div><em class="tag ok">Monatlich kündbar</em></div>';
+ if(d.ends)return `<div><em class="tag grey">Endet am ${fmtD(d.end)} · keine Kündigung nötig</em></div>`;
  if(d.days<=30)return `<div><em class="tag warn">Kündigen bis ${fmtD(d.dl)}</em></div>`;
  return `<div><em class="tag grey">Läuft bis ${fmtD(d.end)} · Frist ${f.notice||1} Mon.</em></div>`}
 function vAbos(){
  const A=abos(ymOf(today())),P=S.settings.people;
- const soon=A.l.filter(x=>x.d&&x.d.days<=30).sort((a,b)=>a.d.days-b.d.days);
+ const soon=A.l.filter(x=>x.d&&x.d.dl&&x.d.days<=30).sort((a,b)=>a.d.days-b.d.days);
  const l=[...A.l].sort((a,b)=>(a.d?a.d.days:1e9)-(b.d?b.d.days:1e9)||b.f.amount-a.f.amount);
  return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#finanzen" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><h1>Abos</h1></div></div>
  <div class="hero" style="--c:var(--abo)"><div class="small" style="opacity:.9;font-weight:600">${A.l.length} ${A.l.length===1?'Abo':'Abos'} · pro Monat</div><div class="big">${eur.format(A.total)}</div><div class="small" style="opacity:.9;margin-top:6px">= ${eur0.format(A.total*12)} im Jahr</div></div>
@@ -524,9 +526,21 @@ function vSet(){
   <label class="btn ghost full">Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label>
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
- <p class="small mute">Tracking · Version 0.3</p>`;
+ ${trashCard()}
+ <p class="small mute">Tracking · Version 0.4</p>`;
 }
 
+function trashItems(){
+ const lim=Date.now()-60*864e5;
+ const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&!['read','training'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
+  s:fmtDay(x.date),a:x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
+ const f=Object.values(S.fixed).filter(x=>x.ended&&x.ended>lim&&(x.del||x.to)).map(x=>({k:'f',id:x.id,u:x.ended,b:x.name,s:x.cat==='abos'?'Abo beendet':'Fixkosten beendet',a:eur.format(x.amount)}));
+ return [...e,...f].sort((a,b)=>b.u-a.u).slice(0,40);
+}
+function trashCard(){const l=trashItems();
+ return `<div class="card" style="margin-top:14px"><h2>Zuletzt gelöscht</h2><p class="small mute" style="margin-top:-6px">Gelöschte Einträge der letzten 60 Tage. Tipp auf Wiederherstellen holt sie zurück.</p>
+ ${l.length?`<div class="list" style="background:var(--bg);margin:0">${l.map(x=>`<div class="li"><div class="d"><b>${esc(x.b)}</b><span>${esc(x.s)} · ${esc(x.a)}</span></div><button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" data-restore="${x.k}:${x.id}">Wiederherstellen</button></div>`).join('')}</div>`:'<p class="mute small">Nichts gelöscht.</p>'}</div>`}
+function restoreFx(id){const f=S.fixed[id];if(!f)return;delete f.to;f.del=false;delete f.ended;f.u=Date.now();save();render()}
 const VIEWS={home:vHome,finanzen:vFin,abos:vAbos,koerper:vBody,training:vGym,lesen:vRead,einstellungen:vSet};
 function render(){
  const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='abos'?'finanzen':a.id;
@@ -537,7 +551,7 @@ function route(){const h=location.hash.slice(1);view=VIEWS[h]?h:'home';render();
 
 /* ---------- Toast & Sheet ---------- */
 let tt;
-function toast(msg,btn,fn){$('#tmsg').textContent=msg;const b=$('#tbtn');b.textContent=btn||'';b.style.display=btn?'':'none';b.onclick=()=>{fn&&fn();$('#toast').classList.remove('open')};$('#toast').classList.add('open');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('open'),4500)}
+function toast(msg,btn,fn){$('#tmsg').textContent=msg;const b=$('#tbtn');b.textContent=btn||'';b.style.display=btn?'':'none';b.onclick=()=>{fn&&fn();$('#toast').classList.remove('open')};$('#toast').classList.add('open');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('open'),btn?8000:3500)}
 function sheet(html,onOpen){$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#scrim').classList.add('open');onOpen&&onOpen($('#sheet'));const f=$('#sheet').querySelector('[autofocus]');if(f)setTimeout(()=>f.focus(),60)}
 function close(){$('#scrim').classList.remove('open')}
 const sheetHead=t=>`<h2>${t}<button class="x" data-close aria-label="Schließen" style="width:40px;height:40px;display:grid;place-items:center">${ic('x')}</button></h2>`;
@@ -591,7 +605,7 @@ function sBody(){
    close();toast('Gespeichert')}});
 }
 function sFixed(id,preCat){
- const f=id?S.fixed[id]:null;let sel=f?f.cat:(preCat||'wohnen'),payer=f?(f.payer||0):0,bill=f?.bill||'m',term=f?.term||'monthly',notice=f?.notice||1,renew=f?.renew||12;
+ const f=id?S.fixed[id]:null;let sel=f?f.cat:(preCat||'wohnen'),payer=f?(f.payer||0):0,bill=f?.bill||'m',term=f?.term||'monthly',notice=f?.notice||1,renew=f?.renew??12;
  const chip=(grp,val,cur,label)=>`<button type="button" data-g="${grp}" data-v="${val}" class="${String(val)===String(cur)?'on':''}">${label}</button>`;
  sheet(sheetHead(f?(isAbo(f)?'Abo bearbeiten':'Fixkosten bearbeiten'):(sel==='abos'?'Abo':'Fixkosten'))+`<form id="frm" style="--c:${sel==='abos'?'var(--abo)':'var(--fin)'}">
  <label class="f"><span>Name</span><input name="name" value="${esc(f?.name||'')}" placeholder="${sel==='abos'?'z. B. Netflix':'z. B. Miete'}" required ${f?'':'autofocus'}></label>
@@ -603,8 +617,8 @@ function sFixed(id,preCat){
   <div class="f"><span>Laufzeit</span><div class="chips">${chip('term','monthly',term,'Monatlich kündbar')}${chip('term','fixed',term,'Feste Laufzeit')}</div></div>
   <div class="fixonly">
    <label class="f"><span>Läuft bis (Ende der aktuellen Laufzeit)</span><input type="date" name="end" value="${f?.end||''}"></label>
-   <div class="f"><span>Kündigungsfrist</span><div class="chips">${[1,2,3,6].map(n=>chip('notice',n,notice,n===1?'1 Monat':n+' Monate')).join('')}</div></div>
-   <div class="f"><span>Wenn nicht gekündigt</span><div class="chips">${chip('renew',1,renew,'monatlich weiter')}${chip('renew',12,renew,'12 Monate weiter')}${chip('renew',24,renew,'24 Monate weiter')}</div></div>
+   <div class="f" id="notF"><span>Kündigungsfrist</span><div class="chips">${[1,2,3,6].map(n=>chip('notice',n,notice,n===1?'1 Monat':n+' Monate')).join('')}</div></div>
+   <div class="f"><span>Danach</span><div class="chips">${chip('renew',1,renew,'monatlich weiter')}${chip('renew',12,renew,'12 Monate weiter')}${chip('renew',24,renew,'24 Monate weiter')}${chip('renew',0,renew,'endet automatisch')}</div></div>
    <p class="small" id="calc" style="background:color-mix(in srgb,var(--abo) 10%,transparent);border-radius:12px;padding:9px 12px;margin-top:-4px"></p>
   </div>
  </div>
@@ -613,7 +627,8 @@ function sFixed(id,preCat){
   const upd=()=>{const ab=sel==='abos';s.querySelectorAll('.abo').forEach(x=>x.hidden=!ab);s.querySelector('.fixonly').hidden=!(ab&&term==='fixed');
    if(!ab)bill='m';s.querySelector('#amtL').textContent=bill==='y'?'Betrag pro Jahr':'Betrag pro Monat';
    const c=s.querySelector('#calc'),end=s.querySelector('[name=end]').value;
-   c.innerHTML=end?(()=>{const d=aboDeadline({term:'fixed',end,notice,renew});return `Die App rechnet: <b>kündigen bis ${fmtD(d.dl)}</b>. 30 Tage vorher erscheint ein Hinweis auf der Startseite.`})():'Trag das Laufzeitende ein, dann rechnet die App den letzten Kündigungstag aus.'};
+   s.querySelector('#notF').hidden=renew===0;
+   c.innerHTML=end&&renew===0?`Das Abo endet am <b>${fmtD(end)}</b> von selbst. Ab dem Folgemonat zählt es nicht mehr zu den Fixkosten.`:end?(()=>{const d=aboDeadline({term:'fixed',end,notice,renew});return `Die App rechnet: <b>kündigen bis ${fmtD(d.dl)}</b>. 30 Tage vorher erscheint ein Hinweis auf der Startseite.`})():'Trag das Laufzeitende ein, dann rechnet die App den letzten Kündigungstag aus.'};
   upd();s.querySelector('[name=end]').oninput=upd;
   s.querySelector('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;sel=b.dataset.c;s.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b));upd()};
   s.querySelector('#pay').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;payer=+b.dataset.p;s.querySelectorAll('#pay button').forEach(x=>x.classList.toggle('on',x===b))};
@@ -632,7 +647,7 @@ function sFixed(id,preCat){
     S.fixed[nid]={id:nid,...base,from:f&&f.from>=ym?f.from:ym,u:Date.now()};
    }
    save();close();render();toast(ab?'Abo gespeichert':'Fixkosten gespeichert')};
-  const end=s.querySelector('#end');if(end)end.onclick=()=>{const ym=ymOf(today());f.to=addMonths(ym,-1);if(f.to<f.from)f.del=true;f.u=Date.now();save();close();render();toast(`${f.name} beendet`)};
+  const end=s.querySelector('#end');if(end)end.onclick=()=>{const ym=ymOf(today());f.to=addMonths(ym,-1);if(f.to<f.from)f.del=true;f.ended=Date.now();f.u=Date.now();save();close();render();toast(`${f.name} beendet`,'Rückgängig',()=>restoreFx(f.id))};
  });
 }
 function sConfirm(kind){
@@ -655,7 +670,7 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-restore],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
@@ -663,6 +678,7 @@ document.addEventListener('click',e=>{
  if(g.dataset.tog)return toggleDay(g.dataset.tog,g.dataset.day);
  if(g.dataset.fs){finShow=g.dataset.fs;return render()}
  if(g.dataset.fx)return sFixed(g.dataset.fx);
+ if(g.dataset.restore){const [k,id]=[g.dataset.restore.slice(0,1),g.dataset.restore.slice(2)];if(k==='e'){const x=S.entries[id];if(x){x.del=false;x.u=Date.now();save();render()}}else restoreFx(id);return toast('Wiederhergestellt')}
  if(g.dataset.edit){const x=S.entries[g.dataset.edit];if(!x)return;return x.t==='income'?sIncome(x.id):sExpense(x.id)}
  if(g.dataset.delsheet){close();const x=S.entries[g.dataset.delsheet];return remove(g.dataset.delsheet,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.hasAttribute('data-close'))return close();
