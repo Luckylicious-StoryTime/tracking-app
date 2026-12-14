@@ -92,7 +92,8 @@ nav .brand{display:none}
 .hero .bar{margin:14px 0 6px;height:10px}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(min-width:600px){.kv{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.kv div{background:var(--card);border-radius:16px;padding:12px 14px}
+.kv div,.kv button{background:var(--card);border-radius:16px;padding:12px 14px}
+.kv button b{display:block;font:700 20px "Inter Tight",sans-serif}.kv button span{font-size:13px;color:var(--mute)}
 .kv b{display:block;font:700 20px "Inter Tight",sans-serif}
 .kv span{font-size:13px;color:var(--mute)}
 .mnav{display:flex;align-items:center;gap:4px}
@@ -379,19 +380,33 @@ function vFin(){
   <div><b>${eur0.format(F.income)}</b><span>Budget (Einnahmen)</span></div>
   <div><b>${eur0.format(F.fixed)}</b><span>Fixkosten</span></div>
   <div><b>${eur0.format(F.spent)}</b><span>Ausgaben</span></div>
-  <div><b>${F.rate==null?'–':pct(F.rate)}</b><span>Sparrate</span></div>
+  <button data-fs="rate" style="text-align:left;background:var(--card);border-radius:16px;padding:12px 14px"><b>${F.rate==null?'–':pct(F.rate)}</b><span>Sparrate ›</span></button>
  </div>
  <div class="split"><div class="card"><h2>Einnahmen nach Person</h2>${P.map((p,i)=>`<div class="li" style="padding-inline:0"><div class="d"><b>${esc(p)}</b></div><div class="a">${eur.format(F.byPerson[i]||0)}</div></div>`).join('')}
   <button class="btn ghost full" data-act="income" style="margin-top:10px">${ic('plus')}Einnahme eintragen</button></div>
  <div class="card"><h2>Ausgaben nach Kategorie</h2>${donut(parts)}</div></div>
- <div style="display:flex;gap:8px;margin:18px 0 10px"><div class="chips" style="--c:var(--fin)"><button class="${finShow==='list'?'on':''}" data-fs="list">Buchungen</button><button class="${finShow==='fixed'?'on':''}" data-fs="fixed">Fixkosten</button><button class="${finShow==='cmp'?'on':''}" data-fs="cmp">Vormonate</button></div></div>
+ <div style="display:flex;gap:8px;margin:18px 0 10px"><div class="chips" style="--c:var(--fin)"><button class="${finShow==='list'?'on':''}" data-fs="list">Buchungen</button><button class="${finShow==='fixed'?'on':''}" data-fs="fixed">Fixkosten</button><button class="${finShow==='cmp'?'on':''}" data-fs="cmp">Vormonate</button><button class="${finShow==='rate'?'on':''}" data-fs="rate">Sparrate</button></div></div>
  ${finShow==='list'?`<button class="btn full" style="--c:var(--fin);margin-bottom:12px" data-act="expense">${ic('minus')}Ausgabe eintragen</button><div class="list">${items||'<div class="li mute">Noch nichts eingetragen.</div>'}</div>`:''}
  ${finShow==='fixed'?`<div class="list">${F.fx.map(f=>`<div class="li"><div class="d"><b>${esc(f.name)}</b><span>${cat(f.cat).name} · jeden Monat</span></div><div class="a">${eur.format(f.amount)}</div><button class="x" data-fx="${f.id}" aria-label="Bearbeiten">${ic('gear')}</button></div>`).join('')||'<div class="li mute">Noch keine Fixkosten.</div>'}
   <div class="li"><div class="d"><b>Summe</b></div><div class="a">${eur.format(F.fixed)}</div><span style="width:36px"></span></div></div>
   <button class="btn ghost full" data-act="fixed">${ic('plus')}Fixkosten hinzufügen</button>`:''}
+ ${finShow==='rate'?rateView(ym):''}
  ${finShow==='cmp'?`<div class="list">${[{m:ym,f:F},...prev].map(({m,f})=>`<div class="li"><div class="d"><b>${monthName(m)}</b><span>Budget ${eur0.format(f.income)} · Ausgaben ${eur0.format(f.spent+f.fixed)}</span></div><div class="a ${f.rest>=0?'plus':''}">${eur0.format(f.rest)}</div></div>`).join('')}</div>`:''}`;
 }
 
+function rateView(ym){
+ const y=ym.slice(0,4),t=today(),endM=y===t.slice(0,4)?+t.slice(5,7):12;
+ let ci=0,cr=0;
+ const rows=Array.from({length:endM},(_,i)=>{const m=`${y}-${pad(i+1)}`,f=fin(m);if(f.income){ci+=f.income;cr+=f.rest}
+  return {m,rate:f.rate,rest:f.rest,avg:ci?cr/ci:null}}).reverse();
+ const avg=ci?cr/ci:null,hi=Math.max(.01,...rows.map(r=>Math.abs(r.rate||0)));
+ return `<div class="hero" style="--c:var(--gym)"><div class="small" style="opacity:.9;font-weight:600">Ø Sparrate ${y} bisher</div><div class="big">${avg==null?'–':pct(avg)}</div>
+  <div class="small" style="opacity:.9;margin-top:8px">${avg==null?'Noch keine Einnahmen in diesem Jahr.':`${eur0.format(cr)} von ${eur0.format(ci)} Einnahmen übrig behalten`}</div></div>
+ <div class="list">${rows.map(r=>`<div class="li" style="gap:10px"><div class="d" style="flex:0 0 118px"><b>${MON[+r.m.slice(5)-1]}</b><span>Ø bis hier ${r.avg==null?'–':pct(r.avg)}</span></div>
+  <div style="flex:1"><div style="height:10px;border-radius:9px;background:var(--soft);overflow:hidden"><i style="display:block;height:100%;border-radius:9px;width:${r.rate==null?0:Math.min(100,Math.abs(r.rate)/hi*100).toFixed(0)}%;background:${r.rate<0?'var(--bad)':'var(--gym)'}"></i></div></div>
+  <div class="a ${r.rate>0?'plus':''}" style="min-width:52px;text-align:right">${r.rate==null?'–':pct(r.rate)}</div></div>`).join('')}</div>
+ <p class="small mute">Sparrate = (Einnahmen − Fixkosten − Ausgaben) ÷ Einnahmen. Der Jahresdurchschnitt rechnet alle Monate zusammen, große Monate zählen also mehr. Der laufende Monat ist noch nicht abgeschlossen.</p>`;
+}
 function vBody(){
  const W=series('weight'),B=series('waist'),warn=S.settings.warn;
  const over=W.lastAvg&&W.lastAvg.y>warn;
@@ -459,7 +474,7 @@ function vSet(){
   <label class="btn ghost full">Sicherung einspielen<input type="file" id="imp" accept=".json,application/json" hidden></label>
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
- <p class="small mute">Tracking · Version 0.1</p>`;
+ <p class="small mute">Tracking · Version 0.2</p>`;
 }
 
 const VIEWS={home:vHome,finanzen:vFin,koerper:vBody,training:vGym,lesen:vRead,einstellungen:vSet};
