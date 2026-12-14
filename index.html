@@ -655,11 +655,15 @@ function shelf(){
  <button class="btn ghost full" data-act="book">${ic('plus')}Buch oder Comic hinzufügen</button>`;
 }
 async function findCovers(q){
- const out=[];
- try{const r=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=12&q='+encodeURIComponent(q));if(r.ok){const d=await r.json();(d.items||[]).forEach(i=>{const l=i.volumeInfo?.imageLinks;const u=l&&(l.thumbnail||l.smallThumbnail);if(u)out.push(u.replace('http://','https://').replace('&edge=curl',''))})}}catch(e){}
- if(out.length<4){try{const r=await fetch('https://openlibrary.org/search.json?limit=12&fields=cover_i&q='+encodeURIComponent(q));if(r.ok){const d=await r.json();(d.docs||[]).forEach(x=>{if(x.cover_i)out.push(`https://covers.openlibrary.org/b/id/${x.cover_i}-M.jpg`)})}}catch(e){}}
- return [...new Set(out)].slice(0,12);
+ const get=async(url,map)=>{try{const ac=new AbortController();setTimeout(()=>ac.abort(),8000);const r=await fetch(url,{signal:ac.signal});return r.ok?map(await r.json()):[]}catch(e){return []}};
+ const e=encodeURIComponent(q);
+ const res=await Promise.all([
+  get(`https://itunes.apple.com/search?country=de&media=ebook&limit=15&term=${e}`,d=>(d.results||[]).map(x=>x.artworkUrl100&&x.artworkUrl100.replace(/\/\d+x\d+bb\./,'/400x600bb.')).filter(Boolean)),
+  get(`https://www.googleapis.com/books/v1/volumes?maxResults=12&q=${e}`,d=>(d.items||[]).map(i=>{const l=i.volumeInfo?.imageLinks;const u=l&&(l.thumbnail||l.smallThumbnail);return u&&u.replace('http://','https://').replace('&edge=curl','')}).filter(Boolean)),
+  get(`https://openlibrary.org/search.json?limit=12&fields=cover_i&q=${e}`,d=>(d.docs||[]).filter(x=>x.cover_i).map(x=>`https://covers.openlibrary.org/b/id/${x.cover_i}-M.jpg`))]);
+ return [...new Set(res.flat())].slice(0,16);
 }
+function shrink(blob,cb){const img=new Image();img.onload=()=>{const w=240,h=Math.round(img.height*w/img.width),c=document.createElement('canvas');c.width=w;c.height=Math.min(h,400);c.getContext('2d').drawImage(img,0,0,w,h);cb(c.toDataURL('image/jpeg',.78));URL.revokeObjectURL(img.src)};img.onerror=()=>toast('Bild konnte nicht gelesen werden');img.src=URL.createObjectURL(blob)}
 function sBook(id){
  const x=id?S.entries[id]:null;let kind=x?.kind||'book',status=x?.status||'reading',stars=x?.stars||0,cover=x?.cover||'';
  const ch=(g,v,c,l)=>`<button type="button" data-g="${g}" data-v="${v}" class="${String(v)===String(c)?'on':''}">${l}</button>`;
@@ -669,8 +673,10 @@ function sBook(id){
  <div class="f"><span>Cover</span><div style="display:flex;gap:12px;align-items:flex-start">
   <div id="cv" style="flex:none;width:64px;height:96px;border-radius:6px;background:var(--soft);overflow:hidden;display:grid;place-items:center;color:var(--mute);font-size:12px">${cover?`<img src="${esc(cover)}" style="width:100%;height:100%;object-fit:cover">`:'kein'}</div>
   <div class="stack" style="flex:1;gap:8px"><button type="button" class="btn ghost" id="csearch" style="min-height:42px">Cover suchen</button>
-  <label class="btn ghost" style="min-height:42px">Foto aufnehmen<input type="file" accept="image/*" id="cphoto" hidden></label>
+  <label class="btn ghost" style="min-height:42px">Foto oder Bild wählen<input type="file" accept="image/*" id="cphoto" hidden></label>
+  <button type="button" class="btn ghost" id="cpaste" style="min-height:42px">Kopiertes Bild einfügen</button>
   <button type="button" class="btn ghost" id="cdel" style="min-height:36px;color:var(--bad);font-size:14px" ${cover?'':'hidden'}>Cover entfernen</button></div></div>
+  <div id="cq" hidden style="display:flex;gap:8px;margin-top:10px"><input id="cqi" placeholder="Suchbegriff, z. B. Titel, Band, ISBN" style="flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px"><button type="button" class="btn" id="cqb" style="--c:var(--read);min-height:44px;padding:0 14px">Suchen</button></div>
   <div id="cres" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px"></div></div>
  <div class="f"><span>Art</span><div class="chips">${ch('kind','book',kind,'Buch')}${ch('kind','comic',kind,'Comic')}</div></div>
  <div class="f"><span>Status</span><div class="chips">${ch('status','reading',status,'Lese ich gerade')}${ch('status','done',status,'Fertig gelesen')}</div></div>
@@ -680,12 +686,17 @@ function sBook(id){
   const upd=()=>{s.querySelector('#dn').hidden=status!=='done'};upd();
   const setCover=u=>{cover=u;s.querySelector('#cv').innerHTML=u?`<img src="${esc(u)}" style="width:100%;height:100%;object-fit:cover">`:'kein';s.querySelector('#cdel').hidden=!u};
   s.querySelector('#cdel').onclick=()=>setCover('');
-  s.querySelector('#csearch').onclick=async()=>{const q=(s.querySelector('[name=title]').value+' '+s.querySelector('[name=author]').value).trim(),res=s.querySelector('#cres');
-   if(!q)return toast('Erst den Titel eingeben');res.innerHTML='<span class="small mute" style="grid-column:1/-1">Suche …</span>';
-   const urls=await findCovers(q);
-   res.innerHTML=urls.length?urls.map(u=>`<img src="${esc(u)}" data-pick="${esc(u)}" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:5px;cursor:pointer;background:var(--soft)">`).join('')+'<span class="small mute" style="grid-column:1/-1">Tipp auf das passende Cover.</span>':'<span class="small mute" style="grid-column:1/-1">Nichts gefunden. Probier es mit einem Foto.</span>';
+  const search=async q=>{const res=s.querySelector('#cres');if(!q)return toast('Erst einen Suchbegriff eingeben');
+   res.innerHTML='<span class="small mute" style="grid-column:1/-1">Suche …</span>';const urls=await findCovers(q);
+   const web=`<a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q+' Cover')}" target="_blank" rel="noopener" style="color:var(--read);font-weight:600">Bildersuche im Web öffnen</a>`;
+   res.innerHTML=(urls.length?urls.map(u=>`<img src="${esc(u)}" data-pick="${esc(u)}" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:5px;cursor:pointer;background:var(--soft)">`).join('')+'<span class="small mute" style="grid-column:1/-1">Tipp auf das passende Cover. Nicht dabei? Suchbegriff oben ändern oder '+web+': Bild lange drücken → „Kopieren“, zurück in die App und „Kopiertes Bild einfügen“.</span>'
+    :'<span class="small mute" style="grid-column:1/-1">Nichts gefunden. Ändere den Suchbegriff oben (z. B. nur Reihe und Band) oder '+web+': Bild lange drücken → „Kopieren“, zurück in die App und „Kopiertes Bild einfügen“.</span>');
    res.querySelectorAll('[data-pick]').forEach(i=>{i.onerror=()=>i.remove();i.onclick=()=>{setCover(i.dataset.pick);res.innerHTML=''}})};
-  s.querySelector('#cphoto').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const w=240,h=Math.round(img.height*w/img.width),c=document.createElement('canvas');c.width=w;c.height=Math.min(h,400);c.getContext('2d').drawImage(img,0,0,w,h);setCover(c.toDataURL('image/jpeg',.75));URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
+  s.querySelector('#csearch').onclick=()=>{const cq=s.querySelector('#cq'),q=(s.querySelector('[name=title]').value+' '+s.querySelector('[name=author]').value).trim();cq.hidden=false;s.querySelector('#cqi').value=q;search(q)};
+  s.querySelector('#cqb').onclick=()=>search(s.querySelector('#cqi').value.trim());
+  s.querySelector('#cqi').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search(e.target.value.trim())}};
+  s.querySelector('#cpaste').onclick=async()=>{try{const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(x=>x.startsWith('image/'));if(t){shrink(await it.getType(t),setCover);return}}toast('In der Zwischenablage ist kein Bild')}catch(e){toast('Einfügen nicht erlaubt. Bild lieber in Fotos sichern und „Foto oder Bild wählen“ nutzen')}};
+  s.querySelector('#cphoto').onchange=e=>{const f=e.target.files[0];if(f)shrink(f,setCover)};
   s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,v=b.dataset.v;if(g==='kind')kind=v;if(g==='status')status=v;if(g==='stars')stars=stars===+v?0:+v;
    s.querySelectorAll(`[data-g="${g}"]`).forEach(z=>z.classList.toggle('on',g==='stars'?+z.dataset.v===stars:z===b));upd()});
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),wasDone=x?.status==='done';
