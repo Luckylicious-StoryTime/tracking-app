@@ -379,34 +379,50 @@ function vHome(){
  </div>`;
 }
 
+function subHead(title,month){
+ return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#finanzen" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><div><h1>${title}</h1>${month?`<p class="sub" style="margin:2px 0 0">${monthName(finYM)}</p>`:''}</div></div>${month?mnav('fin',finYM):''}</div>`;
+}
+const tile=(href,cls,val,label,extra='')=>`<a href="#${href}" class="${cls}" style="color:inherit;text-decoration:none;${extra}"><b>${val}</b><span>${label} ›</span></a>`;
 function vFin(){
- const ym=finYM,F=fin(ym),P=S.settings.people;
- const parts=Object.entries(F.byCat).map(([k,v])=>({v,name:cat(k).name,c:cat(k).c})).sort((a,b)=>b.v-a.v);
+ const ym=finYM,F=fin(ym);
  const used=F.income?Math.min(1,(F.fixed+F.spent)/F.income):0;
- const rows=[...F.inc.map(e=>({...e,plus:true})),...F.exp].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.u-a.u);
- let last='',items='';
- rows.forEach(e=>{if(e.date!==last){items+=`<div class="dayhead">${fmtDay(e.date)}</div>`;last=e.date}
-  items+=`<div class="li"><div class="d" data-edit="${e.id}" role="button" tabindex="0" style="cursor:pointer"><b>${esc(e.plus?incLabel(e):cat(e.cat).name)}</b><span>${e.plus?(e.src==='other'||!isSalary(e)?'Einnahme':''):esc(e.note||'')}</span></div><div class="a ${e.plus?'plus':''}" data-edit="${e.id}" style="cursor:pointer">${e.plus?'+':'−'}${eur.format(e.amount)}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`});
- const prev=[-1,-2,-3].map(n=>{const m=addMonths(ym,n),f=fin(m);return {m,f}}).filter(x=>x.f.income||x.f.spent);
  return demoBar()+head('Finanzen',monthName(ym),mnav('fin',ym))+
  `<div class="hero" style="--c:var(--fin)"><div class="small" style="opacity:.9;font-weight:600">Noch verfügbar</div><div class="big">${eur.format(F.rest)}</div>
   <div class="bar"><i style="width:${(used*100).toFixed(0)}%"></i></div><div class="small" style="opacity:.9">${pct(used)} des Budgets verbraucht</div></div>
  <div class="kv4">
-  <div><b>${eur0.format(F.income)}</b><span>Budget</span></div>
-  <button data-fs="fixed" class="r"><b>${eur0.format(F.fixed)}</b><span>Fixkosten</span></button>
-  <button data-fs="list"><b>${eur0.format(F.spent)}</b><span>Ausgaben</span></button>
-  <a href="#abos" class="r" style="color:inherit;text-decoration:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--abo) 55%,transparent)"><b>${eur0.format(abos(ym).total)}</b><span>Abos ›</span></a>
-  <button class="ring" data-fs="rate" aria-label="Sparrate"><svg viewBox="0 0 40 40"><circle r="16" cx="20" cy="20" fill="none" stroke="var(--soft)" stroke-width="5"/>${F.rate>0?`<circle r="16" cx="20" cy="20" fill="none" stroke="var(--gym)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,F.rate*100).toFixed(1)} 100"/>`:''}</svg><div><b>${F.rate==null?'–':pct(F.rate)}</b><span>Sparrate</span></div></button>
+  ${tile('einnahmen','',eur0.format(F.income),'Einnahmen')}
+  ${tile('fixkosten','r',eur0.format(F.fixed),'Fixkosten')}
+  ${tile('ausgaben','',eur0.format(F.spent),'Ausgaben')}
+  ${tile('abos','r',eur0.format(abos(ym).total),'Abos','box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--abo) 55%,transparent)')}
+  <a href="#sparrate" class="ring" style="color:inherit;text-decoration:none" aria-label="Sparrate"><svg viewBox="0 0 40 40"><circle r="16" cx="20" cy="20" fill="none" stroke="var(--soft)" stroke-width="5"/>${F.rate>0?`<circle r="16" cx="20" cy="20" fill="none" stroke="var(--gym)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,F.rate*100).toFixed(1)} 100"/>`:''}</svg><div><b>${F.rate==null?'–':pct(F.rate)}</b><span>Sparrate</span></div></a>
  </div>
- <div class="split"><div class="card"><h2>Einnahmen</h2>${[...F.bySrc].map(([k,v])=>`<div class="li" style="padding-inline:0"><div class="d"><b>${esc(k)}</b></div><div class="a">${eur.format(v)}</div></div>`).join('')}
-  <div class="li" style="padding-inline:0"><div class="d"><b>Gesamt</b></div><div class="a plus">${eur.format(F.income)}</div></div>
-  <button class="btn ghost full" data-act="income" style="margin-top:10px">${ic('plus')}Einnahme eintragen</button></div>
- <div class="card"><h2>Ausgaben nach Kategorie</h2>${donut(parts)}</div></div>
- <div style="display:flex;gap:8px;margin:18px 0 10px"><div class="chips" style="--c:var(--fin)"><button class="${finShow==='list'?'on':''}" data-fs="list">Buchungen</button><button class="${finShow==='fixed'?'on':''}" data-fs="fixed">Fixkosten</button><button class="${finShow==='cmp'?'on':''}" data-fs="cmp">Vormonate</button><button class="${finShow==='rate'?'on':''}" data-fs="rate">Sparrate</button></div></div>
- ${finShow==='list'?`<button class="btn full" style="--c:var(--fin);margin-bottom:12px" data-act="expense">${ic('minus')}Ausgabe eintragen</button><div class="list">${items||'<div class="li mute">Noch nichts eingetragen.</div>'}</div>`:''}
- ${finShow==='fixed'?fixedView(F):''}
- ${finShow==='rate'?rateView(ym):''}
- ${finShow==='cmp'?`<div class="list">${[{m:ym,f:F},...prev].map(({m,f})=>`<div class="li"><div class="d"><b>${monthName(m)}</b><span>Budget ${eur0.format(f.income)} · Ausgaben ${eur0.format(f.spent+f.fixed)}</span></div><div class="a ${f.rest>=0?'plus':''}">${eur0.format(f.rest)}</div></div>`).join('')}</div>`:''}`;
+ <a href="#vormonate" class="row" style="color:inherit;text-decoration:none;--c:var(--fin)"><span class="ic">${ic('wallet')}</span><span class="t"><b>Vormonate vergleichen</b><span>Budget, Ausgaben und Rest der letzten Monate</span></span>${ic('right').replace('<svg','<svg style="width:20px;height:20px;color:var(--mute)"')}</a>`;
+}
+function entryRows(rows){
+ let last='',items='';
+ rows.forEach(e=>{const plus=e.t==='income';if(e.date!==last){items+=`<div class="dayhead">${fmtDay(e.date)}</div>`;last=e.date}
+  items+=`<div class="li"><div class="d" data-edit="${e.id}" role="button" tabindex="0" style="cursor:pointer"><b>${esc(plus?incLabel(e):cat(e.cat).name)}</b><span>${plus?'':esc(e.note||'')}</span></div><div class="a ${plus?'plus':''}" data-edit="${e.id}" style="cursor:pointer">${plus?'+':'−'}${eur.format(e.amount)}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`});
+ return `<div class="list">${items||'<div class="li mute">Noch nichts eingetragen.</div>'}</div>`;
+}
+const byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:b.u-a.u;
+function vEin(){
+ const F=fin(finYM);
+ return subHead('Einnahmen',true)+`<button class="btn full" style="--c:var(--gym);margin-bottom:14px" data-act="income">${ic('plus')}Einnahme eintragen</button>
+ <div class="card">${[...F.bySrc].map(([k,v])=>`<div class="li" style="padding-inline:0"><div class="d"><b>${esc(k)}</b></div><div class="a">${eur.format(v)}</div></div>`).join('')}
+  <div class="li" style="padding-inline:0"><div class="d"><b>Gesamt = Budget</b></div><div class="a plus">${eur.format(F.income)}</div></div></div>
+ <div class="sec">Alle Einnahmen</div>${entryRows([...F.inc].sort(byDate))}`;
+}
+function vAus(){
+ const F=fin(finYM),parts=Object.entries(F.byCat).map(([k,v])=>({v,name:cat(k).name,c:cat(k).c})).sort((a,b)=>b.v-a.v);
+ return subHead('Ausgaben',true)+`<button class="btn full" style="--c:var(--fin);margin-bottom:14px" data-act="expense">${ic('minus')}Ausgabe eintragen</button>
+ <div class="card"><h2>Nach Kategorie · ${eur.format(F.spent)}</h2>${donut(parts)}</div>
+ <div class="sec">Alle Ausgaben</div>${entryRows([...F.exp].sort(byDate))}`;
+}
+function vFix(){return subHead('Fixkosten',true)+fixedView(fin(finYM))}
+function vRate(){return subHead('Sparrate',false)+rateView(finYM)}
+function vCmp(){
+ const ym=finYM,rows=[0,-1,-2,-3,-4,-5].map(n=>{const m=addMonths(ym,n);return {m,f:fin(m)}}).filter((x,i)=>!i||x.f.income||x.f.spent||x.f.fixed);
+ return subHead('Vormonate',false)+`<div class="list">${rows.map(({m,f})=>`<div class="li"><div class="d"><b>${monthName(m)}</b><span>Budget ${eur0.format(f.income)} · Fixkosten ${eur0.format(f.fixed)} · Ausgaben ${eur0.format(f.spent)}</span></div><div class="a ${f.rest>=0?'plus':''}">${eur0.format(f.rest)}</div></div>`).join('')}</div><p class="small mute">Rechts steht, was am Monatsende übrig war.</p>`;
 }
 
 const isAbo=f=>f.cat==='abos';
@@ -436,7 +452,7 @@ function vAbos(){
  const A=abos(ymOf(today())),P=S.settings.people;
  const soon=A.l.filter(x=>x.d&&x.d.dl&&x.d.days<=30).sort((a,b)=>a.d.days-b.d.days);
  const l=[...A.l].sort((a,b)=>(a.d?a.d.days:1e9)-(b.d?b.d.days:1e9)||b.f.amount-a.f.amount);
- return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#finanzen" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><h1>Abos</h1></div></div>
+ return subHead('Abos',false)+`
  <div class="hero" style="--c:var(--abo)"><div class="small" style="opacity:.9;font-weight:600">${A.l.length} ${A.l.length===1?'Abo':'Abos'} · pro Monat</div><div class="big">${eur.format(A.total)}</div><div class="small" style="opacity:.9;margin-top:6px">= ${eur0.format(A.total*12)} im Jahr</div></div>
  ${soon.map(x=>`<div class="alert"><b style="color:var(--warn)">Bald kündigen?</b><br>${esc(x.f.name)}: Kündigung bis <b>${fmtD(x.d.dl)}</b> (${x.d.days===0?'heute':'noch '+x.d.days+' Tage'}), sonst ${x.f.renew===1?'1 Monat':(x.f.renew||12)+' Monate'} weiter.</div>`).join('')}
  <div class="list">${l.map(x=>`<div class="li" data-fx="${x.f.id}" role="button" tabindex="0" style="cursor:pointer"><div class="d"><b>${esc(x.f.name)}</b><span>${x.f.bill==='y'?eur.format(x.f.yearAmt||x.f.amount*12)+' jährlich':'monatlich'} · ${esc(P[x.f.payer||0])}</span>${aboTag(x)}</div><div class="a">${eur.format(x.f.amount)}</div></div>`).join('')||'<div class="li mute">Noch keine Abos. Alles, was du unter Fixkosten mit der Kategorie Abos anlegst, erscheint hier.</div>'}</div>
@@ -537,7 +553,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.4</p>`;
+ <p class="small mute">Tracking · Version 0.5</p>`;
 }
 
 function trashItems(){
@@ -551,9 +567,9 @@ function trashCard(){const l=trashItems();
  return `<div class="card" style="margin-top:14px"><h2>Zuletzt gelöscht</h2><p class="small mute" style="margin-top:-6px">Gelöschte Einträge der letzten 60 Tage. Tipp auf Wiederherstellen holt sie zurück.</p>
  ${l.length?`<div class="list" style="background:var(--bg);margin:0">${l.map(x=>`<div class="li"><div class="d"><b>${esc(x.b)}</b><span>${esc(x.s)} · ${esc(x.a)}</span></div><button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" data-restore="${x.k}:${x.id}">Wiederherstellen</button></div>`).join('')}</div>`:'<p class="mute small">Nichts gelöscht.</p>'}</div>`}
 function restoreFx(id){const f=S.fixed[id];if(!f)return;delete f.to;f.del=false;delete f.ended;f.u=Date.now();save();render()}
-const VIEWS={home:vHome,finanzen:vFin,abos:vAbos,koerper:vBody,training:vGym,lesen:vRead,einstellungen:vSet};
+const VIEWS={home:vHome,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,einstellungen:vSet};
 function render(){
- const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='abos'?'finanzen':a.id;
+ const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':a.id;
  $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>`<a href="#${x.id}" class="${x.id===navId?'on':''}" style="--c:${x.c}" ${x.id===navId?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`).join('');
  $('#main').innerHTML=VIEWS[view]?VIEWS[view]():VIEWS.home();
 }
