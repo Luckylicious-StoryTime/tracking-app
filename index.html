@@ -420,7 +420,7 @@ const BADGES=[
  {id:'combo10',p:15,e:'🤝',n:'10× Training und Lesen am selben Tag',ok:x=>x.combo>=10},
  {id:'s20',p:20,e:'🐷',n:'Monat mit 20 % Sparrate',ok:x=>x.bestRate>=.2},{id:'s30',p:40,e:'💰',n:'Monat mit 30 % Sparrate',ok:x=>x.bestRate>=.3},
  {id:'wz30',p:10,e:'⚖️',n:'30 Tage gewogen',ok:x=>x.weighDays>=30},{id:'red5',p:10,e:'🛍️',n:'5 Belohnungen eingelöst',ok:x=>x.redeemed>=5},{id:'p1000',p:30,e:'💎',n:'1.000 Punkte gesammelt',ok:x=>x.earned>=1000},
- {id:'su1',p:5,e:'✏️',n:'Erster Lerntag',ok:x=>x.studyDays>=1},{id:'su7',p:15,e:'🧠',n:'7 Lerntage am Stück',ok:x=>x.studyRun>=7},{id:'su30',p:30,e:'📝',n:'30 Lerntage',ok:x=>x.studyDays>=30},{id:'su10h',p:10,e:'⏱️',n:'10 Stunden gelernt',ok:x=>x.studyHours>=10},{id:'su50h',p:40,e:'⏳',n:'50 Stunden gelernt',ok:x=>x.studyHours>=50},{id:'su100h',p:60,e:'🎓',n:'100 Stunden gelernt',ok:x=>x.studyHours>=100},{id:'mo1',p:10,e:'✅',n:'Erstes Modul geschafft',ok:x=>x.modulesDone>=1},
+ {id:'su1',p:5,e:'✏️',n:'Erster Lerntag',ok:x=>x.studyDays>=1},{id:'su7',p:15,e:'🧠',n:'7 Lerntage am Stück',ok:x=>x.studyRun>=7},{id:'su30',p:30,e:'📝',n:'30 Lerntage',ok:x=>x.studyDays>=30},{id:'su10h',p:10,e:'⏱️',n:'10 Stunden gelernt',ok:x=>x.studyHours>=10},{id:'su25h',p:20,e:'⌛',n:'25 Stunden gelernt',ok:x=>x.studyHours>=25},{id:'su50h',p:40,e:'⏳',n:'50 Stunden gelernt',ok:x=>x.studyHours>=50},{id:'su75h',p:50,e:'🕰️',n:'75 Stunden gelernt',ok:x=>x.studyHours>=75},{id:'su100h',p:60,e:'🎓',n:'100 Stunden gelernt',ok:x=>x.studyHours>=100},{id:'mo1',p:10,e:'✅',n:'Erstes Modul geschafft',ok:x=>x.modulesDone>=1},
  {id:'b1',p:5,e:'📘',n:'Erstes Buch beendet',ok:x=>x.booksDone>=1},{id:'b10',p:25,e:'📚',n:'10 Bücher oder Comics',ok:x=>x.booksDone>=10},{id:'b12y',p:40,e:'🗂️',n:'12 in einem Jahr',ok:x=>x.bestBookYear>=12},{id:'b25',p:60,e:'🏰',n:'25 Bücher oder Comics',ok:x=>x.booksDone>=25}];
 function stats(){
  const g=dates('training'),r=dates('read'),st=S.settings;
@@ -818,7 +818,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.15</p>`;
+ <p class="small mute">Tracking · Version 0.16</p>`;
 }
 
 function trashItems(){
