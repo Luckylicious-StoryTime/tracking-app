@@ -394,7 +394,8 @@ function vHome(){
 /* ---------- Belohnungen ---------- */
 const BADGES=[
  {id:'bu100',p:100,big:1,e:'📏',n:'Bauchumfang 100 cm',d:'Bauchumfang einmal bei 100 cm oder darunter',ok:x=>x.minWaist<=100},{id:'bu95',p:100,big:1,e:'🏅',n:'Bauchumfang 95 cm',d:'Bauchumfang einmal bei 95 cm oder darunter',ok:x=>x.minWaist<=95},
- {id:'g10',p:10,e:'🏋️',n:'10 Trainings',ok:x=>x.gym>=10},{id:'g25',p:20,e:'🏋️',n:'25 Trainings',ok:x=>x.gym>=25},{id:'g50',p:40,e:'💪',n:'50 Trainings',ok:x=>x.gym>=50},{id:'g100',p:75,e:'🦾',n:'100 Trainings',ok:x=>x.gym>=100},
+ {id:'kg70',p:50,big:1,e:'⚖️',n:'Gewicht 70 kg',d:'Einmal 70 kg oder weniger gewogen',ok:x=>x.minWeight<=70},{id:'g100',p:100,big:1,e:'🦾',n:'100 Trainings',d:'100 Trainings insgesamt',ok:x=>x.gym>=100},
+ {id:'g10',p:10,e:'🏋️',n:'10 Trainings',ok:x=>x.gym>=10},{id:'g25',p:20,e:'🏋️',n:'25 Trainings',ok:x=>x.gym>=25},{id:'g50',p:40,e:'💪',n:'50 Trainings',ok:x=>x.gym>=50},
  {id:'r25',p:10,e:'📖',n:'25 Lesetage',ok:x=>x.read>=25},{id:'r50',p:20,e:'📖',n:'50 Lesetage',ok:x=>x.read>=50},{id:'r100',p:40,e:'📚',n:'100 Lesetage',ok:x=>x.read>=100},{id:'r200',p:75,e:'🏛️',n:'200 Lesetage',ok:x=>x.read>=200},
  {id:'rm',p:20,e:'🌙',n:'Lesemonat (20 Tage)',ok:x=>x.bestReadMonth>=20},{id:'rp',p:30,e:'✨',n:'Perfekter Lesemonat',ok:x=>x.perfectMonth},
  {id:'w4',p:15,e:'🗓️',n:'4 Wochen am Stück mit Training',ok:x=>x.bestRun>=4},{id:'w12',p:40,e:'📆',n:'12 Wochen am Stück',ok:x=>x.bestRun>=12},
@@ -423,8 +424,8 @@ function stats(){
  const combo=[...g].filter(d=>r.has(d)).length,weighDays=dates('weight').size;
  const ms=new Set(list('income').map(e=>ymOf(e.date)));let bestRate=0;ms.forEach(m=>{if(m<cur){const f=fin(m);if(f.rate!=null)bestRate=Math.max(bestRate,f.rate)}});
  const bd=list('book').filter(b=>b.status==='done'),by={};bd.forEach(b=>{const k=(b.date||'').slice(0,4);by[k]=(by[k]||0)+1});
- const wv=list('waist').map(e=>e.value).filter(v=>v>0),minWaist=wv.length?Math.min(...wv):999;
- const x={minWaist,base,booksDone:bd.length,bestBookYear:Math.max(0,...Object.values(by)),readRun,bonusWeeks,weeks2,combo,weighDays,bestRate,gym:g.size,read:r.size,earned:base,spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
+ const wv=list('waist').map(e=>e.value).filter(v=>v>0),minWaist=wv.length?Math.min(...wv):999,kv=list('weight').map(e=>e.value).filter(v=>v>0),minWeight=kv.length?Math.min(...kv):999;
+ const x={minWaist,minWeight,base,booksDone:bd.length,bestBookYear:Math.max(0,...Object.values(by)),readRun,bonusWeeks,weeks2,combo,weighDays,bestRate,gym:g.size,read:r.size,earned:base,spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
  let bonus=0;for(let i=0;i<6;i++){const nb=BADGES.filter(b=>b.ok(x)).reduce((a,b)=>a+bPts(b),0);x.earned=base+nb;if(nb===bonus)break;bonus=nb}
  x.bonus=bonus;x.points=x.earned-spent;return x;
 }
@@ -449,10 +450,11 @@ function vRewards(){
   <div style="height:8px;border-radius:9px;background:var(--soft);margin:10px 0 6px;overflow:hidden"><i style="display:block;height:100%;border-radius:9px;background:var(--rw);width:${Math.min(100,x.points/r.cost*100).toFixed(0)}%"></i></div>
   ${can?`<button class="btn full" style="--c:var(--rw);margin-top:6px" data-redeem="${r.id}">Einlösen 🎉</button>`:`<span class="small mute">noch ${r.cost-x.points} Punkte</span>`}</div>`}).join('')||'<p class="mute">Noch keine Belohnungen. Leg fest, womit du dich belohnen willst.</p>'}
  <button class="btn ghost full" data-act="reward">${ic('plus')}Belohnung hinzufügen</button>
- <div class="sec">Meilensteine</div>
- ${BADGES.filter(b=>b.big).map(b=>{const on=b.ok(x);return `<button data-badge="${b.id}" class="card" style="display:flex;gap:14px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;${on?'box-shadow:inset 0 0 0 2px var(--rw)':''}"><div style="font-size:34px;${on?'':'filter:grayscale(1);opacity:.5'}">${b.e}</div><div style="flex:1;min-width:0"><b>${b.n}</b><div class="small mute">${on?'Geschafft! 🎉':b.d}${b.id.startsWith('bu')&&!on&&x.minWaist<999?` · bisher bestes: ${n1(x.minWaist)} cm`:''}</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:20px;color:var(--rw)">+${bPts(b)}</b><div class="small mute">Punkte</div></div></button>`}).join('')}
- <div class="sec">Abzeichen · ${BADGES.filter(b=>!b.big&&b.ok(x)).length} von ${BADGES.filter(b=>!b.big).length}</div>
- <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px">${[...BADGES.filter(b=>!b.big&&b.ok(x)),...BADGES.filter(b=>!b.big&&!b.ok(x))].map(b=>{const on=b.ok(x);return `<button data-badge="${b.id}" style="aspect-ratio:1;border-radius:18px;display:grid;place-items:center;text-align:center;padding:6px;font-size:11.5px;font-weight:700;line-height:1.15;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--read)':'background:var(--soft);color:var(--mute)'}"><div><div style="font-size:24px;${on?'':'filter:grayscale(1);opacity:.45'}">${b.e}</div>${b.n}<div style="font-weight:600;margin-top:3px;color:${on?'var(--rw)':'inherit'}">+${bPts(b)}</div></div></button>`}).join('')}</div>
+ <div class="sec">Abzeichen · ${BADGES.filter(b=>b.ok(x)).length} von ${BADGES.length}</div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;grid-auto-flow:dense">${[...BADGES.filter(b=>b.big),...BADGES.filter(b=>!b.big&&b.ok(x)),...BADGES.filter(b=>!b.big&&!b.ok(x))].map(b=>{const on=b.ok(x);
+  if(b.big){const prog=b.id.startsWith('bu')&&x.minWaist<999?`bisher ${n1(x.minWaist)} cm`:b.id==='kg70'&&x.minWeight<999?`bisher ${n1(x.minWeight)} kg`:b.id==='g100'?`${Math.min(x.gym,100)} von 100`:'';
+   return `<button data-badge="${b.id}" style="grid-column:span 2;border-radius:18px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;text-align:left;padding:10px 12px;min-height:82px;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--rw)':'background:var(--soft);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rw) 35%,transparent)'}"><div style="display:flex;width:100%;align-items:center;gap:8px"><span style="font-size:26px;${on?'':'filter:grayscale(1);opacity:.5'}">${b.e}</span><span style="flex:1"></span><b style="font-size:17px;color:var(--rw)">+${bPts(b)}</b></div><b style="font-size:13px;line-height:1.15">${b.n}</b><span class="small mute" style="font-size:11.5px;line-height:1.2">${on?'Meilenstein geschafft 🎉':'Meilenstein'+(prog?' · '+prog:'')}</span></button>`}
+  return `<button data-badge="${b.id}" style="aspect-ratio:1;border-radius:18px;display:grid;place-items:center;text-align:center;padding:6px;font-size:11.5px;font-weight:700;line-height:1.15;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--read)':'background:var(--soft);color:var(--mute)'}"><div><div style="font-size:24px;${on?'':'filter:grayscale(1);opacity:.45'}">${b.e}</div>${b.n}<div style="font-weight:600;margin-top:3px;color:${on?'var(--rw)':'inherit'}">+${bPts(b)}</div></div></button>`}).join('')}</div>
  <p class="small mute">Tipp auf einen Meilenstein oder ein Abzeichen, um seine Punkte zu ändern.</p>
  <p class="small mute">Bisher ${x.earned} Punkte verdient (${x.gym} Trainings, ${x.read} Lesetage, ${x.bonus} aus Abzeichen und Meilensteinen), ${x.spent} eingelöst.</p>`;
 }
@@ -750,7 +752,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.10</p>`;
+ <p class="small mute">Tracking · Version 0.11</p>`;
 }
 
 function trashItems(){
