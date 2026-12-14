@@ -232,7 +232,7 @@ const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const CATS=[
 {id:'lebensmittel',name:'Lebensmittel',c:'#4b56d2'},{id:'wohnen',name:'Wohnen',c:'#1f8fd1'},{id:'mobil',name:'Mobilität',c:'#14b8a6'},
 {id:'essen',name:'Essen gehen',c:'#e8930c'},{id:'freizeit',name:'Freizeit',c:'#e0464b'},{id:'kleidung',name:'Kleidung',c:'#9b59d0'},
-{id:'gesund',name:'Gesundheit',c:'#1fa463'},{id:'abos',name:'Abos',c:'#ec6fa9'},{id:'urlaub',name:'Urlaub',c:'#a8661a'},{id:'sonst',name:'Sonstiges',c:'#8b8f9c'}];
+{id:'gesund',name:'Gesundheit',c:'#1fa463'},{id:'abos',name:'Abos & Verträge',c:'#ec6fa9'},{id:'urlaub',name:'Urlaub',c:'#a8661a'},{id:'sonst',name:'Sonstiges',c:'#8b8f9c'}];
 const cat=id=>CATS.find(c=>c.id===id)||CATS[CATS.length-1];
 
 const AREAS=[
@@ -482,7 +482,7 @@ function vFin(){
   ${tile('einnahmen','',eur0.format(F.income),'Einnahmen')}
   ${tile('fixkosten','r',eur0.format(F.fixed),'Fixkosten')}
   ${tile('ausgaben','',eur0.format(F.spent),'Ausgaben')}
-  ${tile('abos','r',eur0.format(abos(ym).total),'Abos','box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--abo) 55%,transparent)')}
+  ${tile('abos','r',eur0.format(abos(ym).total),'Abos & Verträge','box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--abo) 55%,transparent)')}
   <a href="#sparrate" class="ring" style="color:inherit;text-decoration:none" aria-label="Sparrate"><svg viewBox="0 0 40 40"><circle r="16" cx="20" cy="20" fill="none" stroke="var(--soft)" stroke-width="5"/>${F.rate>0?`<circle r="16" cx="20" cy="20" fill="none" stroke="var(--gym)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,F.rate*100).toFixed(1)} 100"/>`:''}</svg><div><b>${F.rate==null?'–':pct(F.rate)}</b><span>Sparrate</span></div></a>
  </div>
  <a href="#vormonate" class="row" style="color:inherit;text-decoration:none;--c:var(--fin)"><span class="ic">${ic('wallet')}</span><span class="t"><b>Vormonate vergleichen</b><span>Budget, Ausgaben und Rest der letzten Monate</span></span>${ic('right').replace('<svg','<svg style="width:20px;height:20px;color:var(--mute)"')}</a></div>`;
@@ -538,22 +538,22 @@ function toAbo(id){
  const x=S.entries[id];if(!x||x.del)return;
  const nid=uid();S.fixed[nid]={id:nid,name:x.note||'Abo',amount:x.amount,cat:'abos',payer:0,bill:'m',term:'monthly',from:ymOf(x.date),u:Date.now()};
  x.del=true;x.u=Date.now();save();render();
- toast(`${S.fixed[nid].name} ist jetzt ein Abo`,'Rückgängig',()=>{S.fixed[nid].del=true;S.fixed[nid].u=Date.now();x.del=false;x.u=Date.now();save();render()});
+ toast(`${S.fixed[nid].name} ist jetzt unter Abos & Verträge`,'Rückgängig',()=>{S.fixed[nid].del=true;S.fixed[nid].u=Date.now();x.del=false;x.u=Date.now();save();render()});
  return nid;
 }
 function vAbos(){
  const A=abos(ymOf(today())),P=S.settings.people;
  const soon=A.l.filter(x=>x.d&&x.d.dl&&x.d.days<=30).sort((a,b)=>a.d.days-b.d.days);
  const l=[...A.l].sort((a,b)=>(a.d?a.d.days:1e9)-(b.d?b.d.days:1e9)||b.f.amount-a.f.amount);
- return subHead('Abos',false)+`
- <div class="hero" style="--c:var(--abo)"><div class="small" style="opacity:.9;font-weight:600">${A.l.length} ${A.l.length===1?'Abo':'Abos'} · pro Monat</div><div class="big">${eur.format(A.total)}</div><div class="small" style="opacity:.9;margin-top:6px">= ${eur0.format(A.total*12)} im Jahr</div></div>
+ return subHead('Abos & Verträge',false)+`
+ <div class="hero" style="--c:var(--abo)"><div class="small" style="opacity:.9;font-weight:600">${A.l.length} ${A.l.length===1?'Eintrag':'Einträge'} · pro Monat</div><div class="big">${eur.format(A.total)}</div><div class="small" style="opacity:.9;margin-top:6px">= ${eur0.format(A.total*12)} im Jahr</div></div>
  ${soon.map(x=>`<div class="alert"><b style="color:var(--warn)">Bald kündigen?</b><br>${esc(x.f.name)}: Kündigung bis <b>${fmtD(x.d.dl)}</b> (${x.d.days===0?'heute':'noch '+x.d.days+' Tage'}), sonst ${x.f.renew===1?'1 Monat':(x.f.renew||12)+' Monate'} weiter.</div>`).join('')}
- <div class="list">${l.map(x=>`<div class="li" data-fx="${x.f.id}" role="button" tabindex="0" style="cursor:pointer"><div class="d"><b>${esc(x.f.name)}</b><span>${x.f.bill==='y'?eur.format(x.f.yearAmt||x.f.amount*12)+' jährlich':'monatlich'} · ${esc(P[x.f.payer||0])}</span>${aboTag(x)}</div><div class="a">${eur.format(x.f.amount)}</div></div>`).join('')||'<div class="li mute">Noch keine Abos. Alles, was du unter Fixkosten mit der Kategorie Abos anlegst, erscheint hier.</div>'}</div>
- <button class="btn ghost full" data-act="abo">${ic('plus')}Abo hinzufügen</button>
+ <div class="list">${l.map(x=>`<div class="li" data-fx="${x.f.id}" role="button" tabindex="0" style="cursor:pointer"><div class="d"><b>${esc(x.f.name)}</b><span>${x.f.bill==='y'?eur.format(x.f.yearAmt||x.f.amount*12)+' jährlich':'monatlich'} · ${esc(P[x.f.payer||0])}</span>${aboTag(x)}</div><div class="a">${eur.format(x.f.amount)}</div></div>`).join('')||'<div class="li mute">Noch nichts eingetragen. Alles, was du unter Fixkosten mit der Kategorie Abos & Verträge anlegst, erscheint hier.</div>'}</div>
+ <button class="btn ghost full" data-act="abo">${ic('plus')}Abo oder Vertrag hinzufügen</button>
  ${(()=>{const m=ymOf(today()),pm=addMonths(m,-1),ex=list('expense').filter(e=>e.cat==='abos'&&ymOf(e.date)>=pm).sort((a,b)=>a.date<b.date?1:-1);
-  return ex.length?`<div class="card" style="margin-top:14px"><h2>Als Ausgabe eingetragen</h2><p class="small mute" style="margin-top:-6px">Diese Ausgaben haben die Kategorie Abos. „Übernehmen“ macht daraus ein Abo und entfernt die Ausgabe, damit nichts doppelt zählt.</p>
+  return ex.length?`<div class="card" style="margin-top:14px"><h2>Als Ausgabe eingetragen</h2><p class="small mute" style="margin-top:-6px">Diese Ausgaben haben die Kategorie Abos & Verträge. „Übernehmen“ verschiebt sie zu Abos & Verträge und entfernt die Ausgabe, damit nichts doppelt zählt.</p>
   <div class="list" style="background:var(--bg);margin:0">${ex.map(e=>`<div class="li"><div class="d"><b>${esc(e.note||'Abo')}</b><span>${fmtDay(e.date)} · ${eur.format(e.amount)}</span></div><button class="btn" style="--c:var(--abo);min-height:40px;padding:0 14px;font-size:14px" data-toabo="${e.id}">Übernehmen</button></div>`).join('')}</div></div>`:''})()}
- <p class="small mute">Abos sind Fixkosten mit der Kategorie „Abos“. Sie stehen auch unter Fixkosten und werden jeden Monat vom Budget abgezogen. Jährliche Abos zählen mit einem Zwölftel pro Monat.</p>`;
+ <p class="small mute">Abos und Verträge sind Fixkosten mit der Kategorie „Abos & Verträge“. Sie stehen auch unter Fixkosten und werden jeden Monat vom Budget abgezogen. Jährliche Zahlungen zählen mit einem Zwölftel pro Monat.</p>`;
 }
 function fixedView(F){
  const P=S.settings.people,tot=F.fixed,by=[0,1].map(i=>F.fx.filter(f=>(f.payer||0)===i));
@@ -764,7 +764,7 @@ function sExpense(id,pre){
  <label class="f"><span>Betrag in Euro</span><input class="amount" name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off" value="${fmtAmt(old?.amount)}" ${old?'':'autofocus'} required></label>
  <div class="f"><span>Kategorie</span><div class="chips" id="cats">${cats.map(c=>`<button type="button" data-c="${c}" class="${c===sel?'on':''}">${cat(c).name}</button>`).join('')}</div></div>
  <label class="f"><span>Notiz (optional)</span><input name="note" placeholder="z. B. Rewe" autocomplete="off" value="${esc(old?.note||pre?.note||'')}"></label>
- ${dateField(old?.date)}<button class="btn full" style="--c:var(--fin)">Speichern</button>${old&&old.cat==='abos'?`<button type="button" class="btn full" style="--c:var(--abo);margin-top:10px" data-toabo="${id}">Als Abo übernehmen</button>`:''}${editBtns(id)}</form>`,s=>{
+ ${dateField(old?.date)}<button class="btn full" style="--c:var(--fin)">Speichern</button>${old&&old.cat==='abos'?`<button type="button" class="btn full" style="--c:var(--abo);margin-top:10px" data-toabo="${id}">Unter Abos & Verträge übernehmen</button>`:''}${editBtns(id)}</form>`,s=>{
   s.querySelector('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;sel=b.dataset.c;s.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b))};
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=toNum(f.get('amount'));if(!(a>0))return bad(e.target.amount);
    put({...(old||{}),t:'expense',amount:a,cat:sel,note:f.get('note').trim(),date:f.get('date')||today()});close();toast(`${eur.format(a)} ${cat(sel).name} gespeichert`)}});
@@ -805,7 +805,7 @@ function sBody(){
 function sFixed(id,preCat){
  const f=id?S.fixed[id]:null;let sel=f?f.cat:(preCat||'wohnen'),payer=f?(f.payer||0):0,bill=f?.bill||'m',term=f?.term||'monthly',notice=f?.notice||1,renew=f?.renew??12;
  const chip=(grp,val,cur,label)=>`<button type="button" data-g="${grp}" data-v="${val}" class="${String(val)===String(cur)?'on':''}">${label}</button>`;
- sheet(sheetHead(f?(isAbo(f)?'Abo bearbeiten':'Fixkosten bearbeiten'):(sel==='abos'?'Abo':'Fixkosten'))+`<form id="frm" style="--c:${sel==='abos'?'var(--abo)':'var(--fin)'}">
+ sheet(sheetHead(f?(isAbo(f)?'Abo / Vertrag bearbeiten':'Fixkosten bearbeiten'):(sel==='abos'?'Abo / Vertrag':'Fixkosten'))+`<form id="frm" style="--c:${sel==='abos'?'var(--abo)':'var(--fin)'}">
  <label class="f"><span>Name</span><input name="name" value="${esc(f?.name||'')}" placeholder="${sel==='abos'?'z. B. Netflix':'z. B. Miete'}" required ${f?'':'autofocus'}></label>
  <div class="f"><span id="amtL">${bill==='y'?'Betrag pro Jahr':'Betrag pro Monat'}</span><input name="amount" inputmode="decimal" value="${fmtAmt(bill==='y'?(f?.yearAmt??(f?f.amount*12:null)):f?.amount)}" placeholder="0,00" required>
   <div class="chips abo" style="margin-top:8px">${chip('bill','m',bill,'monatlich')}${chip('bill','y',bill,'jährlich')}</div></div>
@@ -846,7 +846,7 @@ function sFixed(id,preCat){
     const nid=f&&f.from>=ym?f.id:uid();
     S.fixed[nid]={id:nid,...base,from:f&&f.from>=ym?f.from:ym,u:Date.now()};
    }
-   save();close();render();toast(ab?'Abo gespeichert':'Fixkosten gespeichert')};
+   save();close();render();toast(ab?'Gespeichert':'Fixkosten gespeichert')};
   const end=s.querySelector('#end');if(end)end.onclick=()=>{const ym=ymOf(today());f.to=addMonths(ym,-1);if(f.to<f.from)f.del=true;f.ended=Date.now();f.u=Date.now();save();close();render();toast(`${f.name} beendet`,'Rückgängig',()=>restoreFx(f.id))};
  });
 }
