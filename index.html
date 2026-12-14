@@ -395,8 +395,8 @@ function vHome(){
 const BADGES=[
  {id:'bu100',p:100,big:1,e:'📏',n:'Bauchumfang 100 cm',d:'Bauchumfang einmal bei 100 cm oder darunter',ok:x=>x.minWaist<=100},{id:'bu95',p:100,big:1,e:'🏅',n:'Bauchumfang 95 cm',d:'Bauchumfang einmal bei 95 cm oder darunter',ok:x=>x.minWaist<=95},
  {id:'kg70',p:50,big:1,e:'⚖️',n:'Gewicht 70 kg',d:'Einmal 70 kg oder weniger gewogen',ok:x=>x.minWeight<=70},{id:'g100',p:100,big:1,e:'🦾',n:'100 Trainings',d:'100 Trainings insgesamt',ok:x=>x.gym>=100},
- {id:'g10',p:10,e:'🏋️',n:'10 Trainings',ok:x=>x.gym>=10},{id:'g25',p:20,e:'🏋️',n:'25 Trainings',ok:x=>x.gym>=25},{id:'g50',p:40,e:'💪',n:'50 Trainings',ok:x=>x.gym>=50},
- {id:'r25',p:10,e:'📖',n:'25 Lesetage',ok:x=>x.read>=25},{id:'r50',p:20,e:'📖',n:'50 Lesetage',ok:x=>x.read>=50},{id:'r100',p:40,e:'📚',n:'100 Lesetage',ok:x=>x.read>=100},{id:'r200',p:75,e:'🏛️',n:'200 Lesetage',ok:x=>x.read>=200},
+ {id:'g10',p:10,e:'🏋️',n:'10 Trainings',ok:x=>x.gym>=10},{id:'g25',p:20,e:'🏋️',n:'25 Trainings',ok:x=>x.gym>=25},{id:'g50',p:40,e:'💪',n:'50 Trainings',ok:x=>x.gym>=50},{id:'g75',p:50,e:'🏋️',n:'75 Trainingstage',ok:x=>x.gym>=75},{id:'g150',p:50,e:'🔩',n:'150 Trainingstage',ok:x=>x.gym>=150},
+ {id:'r25',p:10,e:'📖',n:'25 Lesetage',ok:x=>x.read>=25},{id:'r50',p:20,e:'📖',n:'50 Lesetage',ok:x=>x.read>=50},{id:'r75',p:50,e:'📙',n:'75 Lesetage',ok:x=>x.read>=75},{id:'r100',p:40,e:'📚',n:'100 Lesetage',ok:x=>x.read>=100},{id:'r150',p:50,e:'📓',n:'150 Lesetage',ok:x=>x.read>=150},{id:'r200',p:75,e:'🏛️',n:'200 Lesetage',ok:x=>x.read>=200},
  {id:'rm',p:20,e:'🌙',n:'Lesemonat (20 Tage)',ok:x=>x.bestReadMonth>=20},{id:'rp',p:30,e:'✨',n:'Perfekter Lesemonat',ok:x=>x.perfectMonth},
  {id:'w4',p:15,e:'🗓️',n:'4 Wochen am Stück mit Training',ok:x=>x.bestRun>=4},{id:'w12',p:40,e:'📆',n:'12 Wochen am Stück',ok:x=>x.bestRun>=12},
  {id:'p100',p:5,e:'⭐',n:'100 Punkte gesammelt',ok:x=>x.earned>=100},{id:'p500',p:15,e:'🌟',n:'500 Punkte gesammelt',ok:x=>x.earned>=500},
@@ -752,7 +752,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.11</p>`;
+ <p class="small mute">Tracking · Version 0.12</p>`;
 }
 
 function trashItems(){
