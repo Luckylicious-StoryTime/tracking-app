@@ -391,13 +391,21 @@ function vFin(){
  <div class="card"><h2>Ausgaben nach Kategorie</h2>${donut(parts)}</div></div>
  <div style="display:flex;gap:8px;margin:18px 0 10px"><div class="chips" style="--c:var(--fin)"><button class="${finShow==='list'?'on':''}" data-fs="list">Buchungen</button><button class="${finShow==='fixed'?'on':''}" data-fs="fixed">Fixkosten</button><button class="${finShow==='cmp'?'on':''}" data-fs="cmp">Vormonate</button><button class="${finShow==='rate'?'on':''}" data-fs="rate">Sparrate</button></div></div>
  ${finShow==='list'?`<button class="btn full" style="--c:var(--fin);margin-bottom:12px" data-act="expense">${ic('minus')}Ausgabe eintragen</button><div class="list">${items||'<div class="li mute">Noch nichts eingetragen.</div>'}</div>`:''}
- ${finShow==='fixed'?`<div class="list">${F.fx.map(f=>`<div class="li"><div class="d"><b>${esc(f.name)}</b><span>${cat(f.cat).name} · jeden Monat</span></div><div class="a">${eur.format(f.amount)}</div><button class="x" data-fx="${f.id}" aria-label="Bearbeiten">${ic('gear')}</button></div>`).join('')||'<div class="li mute">Noch keine Fixkosten.</div>'}
-  <div class="li"><div class="d"><b>Summe</b></div><div class="a">${eur.format(F.fixed)}</div><span style="width:36px"></span></div></div>
-  <button class="btn ghost full" data-act="fixed">${ic('plus')}Fixkosten hinzufügen</button>`:''}
+ ${finShow==='fixed'?fixedView(F):''}
  ${finShow==='rate'?rateView(ym):''}
  ${finShow==='cmp'?`<div class="list">${[{m:ym,f:F},...prev].map(({m,f})=>`<div class="li"><div class="d"><b>${monthName(m)}</b><span>Budget ${eur0.format(f.income)} · Ausgaben ${eur0.format(f.spent+f.fixed)}</span></div><div class="a ${f.rest>=0?'plus':''}">${eur0.format(f.rest)}</div></div>`).join('')}</div>`:''}`;
 }
 
+function fixedView(F){
+ const P=S.settings.people,tot=F.fixed,by=[0,1].map(i=>F.fx.filter(f=>(f.payer||0)===i));
+ const sums=by.map(sum),share=tot?sums[0]/tot*100:50;
+ const row=f=>`<div class="li" data-fx="${f.id}" role="button" tabindex="0" style="cursor:pointer"><div class="d"><b>${esc(f.name)}</b><span>${cat(f.cat).name}</span></div><div class="a">${eur.format(f.amount)}</div></div>`;
+ return `<div class="hero" style="--c:var(--fin)"><div class="small" style="opacity:.9;font-weight:600">Fixkosten pro Monat</div><div class="big">${eur.format(tot)}</div>
+  <div style="display:flex;height:12px;border-radius:9px;overflow:hidden;margin:14px 0 8px;background:rgba(255,255,255,.2)">${tot?`<i style="width:${share.toFixed(1)}%;background:#fff"></i><i style="flex:1;background:rgba(255,255,255,.45)"></i>`:''}</div>
+  <div style="display:flex;justify-content:space-between;gap:10px;font-size:13px">${P.map((n,i)=>`<div style="${i?'text-align:right':''}"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:${i?'rgba(255,255,255,.45)':'#fff'}"></span>${esc(n)}<b style="display:block;font:700 18px 'Inter Tight',sans-serif">${eur.format(sums[i])}</b></div>`).join('')}</div></div>
+ ${by.map((l,i)=>`<div class="list"><div class="li"><div class="d"><b style="font-weight:700">${esc(P[i])}</b></div><div class="a">${eur.format(sums[i])}</div></div>${l.map(row).join('')||'<div class="li mute small">Keine Fixkosten.</div>'}</div>`).join('')}
+ <button class="btn ghost full" data-act="fixed">${ic('plus')}Fixkosten hinzufügen</button>`;
+}
 function rateView(ym){
  const y=ym.slice(0,4),t=today(),endM=y===t.slice(0,4)?+t.slice(5,7):12;
  let ci=0,cr=0;
@@ -545,19 +553,21 @@ function sBody(){
    close();toast('Gespeichert')}});
 }
 function sFixed(id){
- const f=id?S.fixed[id]:null;let sel=f?f.cat:'wohnen';
+ const f=id?S.fixed[id]:null;let sel=f?f.cat:'wohnen',payer=f?(f.payer||0):0;
  sheet(sheetHead(f?'Fixkosten bearbeiten':'Fixkosten')+`<form id="frm" style="--c:var(--fin)">
  <label class="f"><span>Name</span><input name="name" value="${esc(f?.name||'')}" placeholder="z. B. Miete" required ${f?'':'autofocus'}></label>
- <label class="f"><span>Betrag pro Monat</span><input name="amount" inputmode="decimal" value="${f?n1(f.amount).replace(/,0$/,',00'):''}" placeholder="0,00" required></label>
+ <label class="f"><span>Betrag pro Monat</span><input name="amount" inputmode="decimal" value="${fmtAmt(f?.amount)}" placeholder="0,00" required></label>
+ <div class="f"><span>Wer zahlt?</span><div class="chips" id="pay">${S.settings.people.map((n,i)=>`<button type="button" data-p="${i}" class="${i===payer?'on':''}">${esc(n)}</button>`).join('')}</div></div>
  <div class="f"><span>Kategorie</span><div class="chips" id="cats">${CATS.map(c=>`<button type="button" data-c="${c.id}" class="${c.id===sel?'on':''}">${c.name}</button>`).join('')}</div></div>
  <p class="small mute" style="margin-top:-4px">Wird jeden Monat automatisch vom Budget abgezogen.</p>
  <div class="stack"><button class="btn full" style="--c:var(--fin)">Speichern</button>${f?'<button type="button" class="btn ghost full" id="end" style="color:var(--bad)">Ab diesem Monat beenden</button>':''}</div></form>`,s=>{
   s.querySelector('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;sel=b.dataset.c;s.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b))};
+  s.querySelector('#pay').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;payer=+b.dataset.p;s.querySelectorAll('#pay button').forEach(x=>x.classList.toggle('on',x===b))};
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),a=toNum(fd.get('amount'));if(!(a>0))return bad(e.target.amount);
    const ym=ymOf(today());
    if(f&&f.from<ym){f.to=addMonths(ym,-1);f.u=Date.now()} // Historie behalten, neue Version ab jetzt
    const nid=f&&f.from>=ym?f.id:uid();
-   S.fixed[nid]={id:nid,name:fd.get('name').trim(),amount:a,cat:sel,from:f&&f.from>=ym?f.from:ym,u:Date.now()};save();close();render();toast('Fixkosten gespeichert')};
+   S.fixed[nid]={id:nid,name:fd.get('name').trim(),amount:a,cat:sel,payer,from:f&&f.from>=ym?f.from:ym,u:Date.now()};save();close();render();toast('Fixkosten gespeichert')};
   const end=s.querySelector('#end');if(end)end.onclick=()=>{const ym=ymOf(today());f.to=addMonths(ym,-1);if(f.to<f.from)f.del=true;f.u=Date.now();save();close();render();toast(`${f.name} beendet`)};
  });
 }
