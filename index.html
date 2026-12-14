@@ -231,9 +231,10 @@ const AREAS=[
 {id:'einstellungen',name:'Mehr',icon:'gear',c:'var(--ink)'}];
 
 /* ---------- Daten ---------- */
-const blank=()=>({v:1,entries:{},fixed:{},settings:{warn:80,people:['Piotr','Ehefrau'],goal:1}});
+const blank=()=>({v:1,entries:{},fixed:{},settings:{warn:80,people:['Piotr','Daniela'],goal:1}});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v)return s}catch(e){}return null}
 let S=load()||seed();
+if(S.settings.people[1]==='Ehefrau'){S.settings.people[1]='Daniela';S.settings.u=Date.now()}
 let syncHook=null;
 function save(){S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} if(syncHook)syncHook()}
 const list=t=>Object.values(S.entries).filter(e=>!e.del&&(!t||e.t===t));
@@ -269,14 +270,16 @@ function seed(){
 }
 
 /* ---------- Auswertungen ---------- */
+const isSalary=e=>e.src?e.src!=='other':(!e.note||e.note==='Gehalt');
+const incLabel=e=>isSalary(e)?`${S.settings.people[e.person||0]} Gehalt`:(e.note||'Sonstige Einnahme');
 function fixedIn(ym){return Object.values(S.fixed).filter(f=>!f.del&&f.from<=ym&&(!f.to||f.to>=ym))}
 function fin(ym){
  const inM=e=>ymOf(e.date)===ym;
  const inc=list('income').filter(inM),exp=list('expense').filter(inM),fx=fixedIn(ym);
  const income=sum(inc),fixed=sum(fx),spent=sum(exp),rest=income-fixed-spent;
  const byCat={};exp.forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+e.amount);
- const byPerson=[0,0];inc.forEach(e=>byPerson[e.person||0]+=e.amount);
- return {inc,exp,fx,income,fixed,spent,rest,rate:income?rest/income:null,byCat,byPerson};
+ const bySrc=new Map([[S.settings.people[0]+' Gehalt',0],[S.settings.people[1]+' Gehalt',0]]);inc.forEach(e=>{const k=incLabel(e);bySrc.set(k,(bySrc.get(k)||0)+e.amount)});
+ return {inc,exp,fx,income,fixed,spent,rest,rate:income?rest/income:null,byCat,bySrc};
 }
 function series(t){
  const by={};list(t).forEach(e=>{const o=by[e.date];if(!o||e.u>o.u)by[e.date]=e});
@@ -371,7 +374,7 @@ function vFin(){
  const rows=[...F.inc.map(e=>({...e,plus:true})),...F.exp].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.u-a.u);
  let last='',items='';
  rows.forEach(e=>{if(e.date!==last){items+=`<div class="dayhead">${fmtDay(e.date)}</div>`;last=e.date}
-  items+=`<div class="li"><div class="d"><b>${esc(e.plus?(e.note||'Einnahme'):cat(e.cat).name)}</b><span>${e.plus?esc(P[e.person||0]):esc(e.note||'')}</span></div><div class="a ${e.plus?'plus':''}">${e.plus?'+':'−'}${eur.format(e.amount)}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`});
+  items+=`<div class="li"><div class="d"><b>${esc(e.plus?incLabel(e):cat(e.cat).name)}</b><span>${e.plus?(e.src==='other'||!isSalary(e)?'Einnahme':''):esc(e.note||'')}</span></div><div class="a ${e.plus?'plus':''}">${e.plus?'+':'−'}${eur.format(e.amount)}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`});
  const prev=[-1,-2,-3].map(n=>{const m=addMonths(ym,n),f=fin(m);return {m,f}}).filter(x=>x.f.income||x.f.spent);
  return demoBar()+head('Finanzen',monthName(ym),mnav('fin',ym))+
  `<div class="hero" style="--c:var(--fin)"><div class="small" style="opacity:.9;font-weight:600">Noch verfügbar</div><div class="big">${eur.format(F.rest)}</div>
@@ -382,7 +385,8 @@ function vFin(){
   <div><b>${eur0.format(F.spent)}</b><span>Ausgaben</span></div>
   <button data-fs="rate" style="text-align:left;background:var(--card);border-radius:16px;padding:12px 14px"><b>${F.rate==null?'–':pct(F.rate)}</b><span>Sparrate ›</span></button>
  </div>
- <div class="split"><div class="card"><h2>Einnahmen nach Person</h2>${P.map((p,i)=>`<div class="li" style="padding-inline:0"><div class="d"><b>${esc(p)}</b></div><div class="a">${eur.format(F.byPerson[i]||0)}</div></div>`).join('')}
+ <div class="split"><div class="card"><h2>Einnahmen</h2>${[...F.bySrc].map(([k,v])=>`<div class="li" style="padding-inline:0"><div class="d"><b>${esc(k)}</b></div><div class="a">${eur.format(v)}</div></div>`).join('')}
+  <div class="li" style="padding-inline:0"><div class="d"><b>Gesamt</b></div><div class="a plus">${eur.format(F.income)}</div></div>
   <button class="btn ghost full" data-act="income" style="margin-top:10px">${ic('plus')}Einnahme eintragen</button></div>
  <div class="card"><h2>Ausgaben nach Kategorie</h2>${donut(parts)}</div></div>
  <div style="display:flex;gap:8px;margin:18px 0 10px"><div class="chips" style="--c:var(--fin)"><button class="${finShow==='list'?'on':''}" data-fs="list">Buchungen</button><button class="${finShow==='fixed'?'on':''}" data-fs="fixed">Fixkosten</button><button class="${finShow==='cmp'?'on':''}" data-fs="cmp">Vormonate</button><button class="${finShow==='rate'?'on':''}" data-fs="rate">Sparrate</button></div></div>
@@ -506,15 +510,23 @@ function sExpense(){
    put({t:'expense',amount:a,cat:sel,note:f.get('note').trim(),date:f.get('date')||today()});close();toast(`${eur.format(a)} ${cat(sel).name} gespeichert`)}});
 }
 function sIncome(){
- let p=0;const P=S.settings.people;
+ const P=S.settings.people;
+ const others=[];list('income').filter(e=>!isSalary(e)).sort((a,b)=>b.u-a.u).forEach(e=>{if(e.note&&!others.includes(e.note))others.push(e.note)});
+ ['Kindergeld','Zinsen'].forEach(n=>{if(!others.includes(n))others.push(n)});
+ const opts=[{k:'p0',l:P[0]+' Gehalt'},{k:'p1',l:P[1]+' Gehalt'},...others.slice(0,6).map(n=>({k:'o:'+n,l:n})),{k:'new',l:'+ Andere'}];
+ let sel='p0';
  sheet(sheetHead('Einnahme')+`<form id="frm" style="--c:var(--gym)">
  <label class="f"><span>Betrag in Euro</span><input class="amount" name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off" autofocus required></label>
- <div class="f"><span>Von wem</span><div class="chips" id="pp">${P.map((n,i)=>`<button type="button" data-p="${i}" class="${i===0?'on':''}">${esc(n)}</button>`).join('')}</div></div>
- <label class="f"><span>Wofür (optional)</span><input name="note" placeholder="z. B. Gehalt, Auftrag" autocomplete="off"></label>
+ <div class="f"><span>Art</span><div class="chips" id="pp">${opts.map(o=>`<button type="button" data-k="${esc(o.k)}" class="${o.k===sel?'on':''}">${esc(o.l)}</button>`).join('')}</div></div>
+ <label class="f" id="nm" hidden><span>Bezeichnung</span><input name="note" placeholder="z. B. Kindergeld, Zinsen, Steuererstattung" autocomplete="off"></label>
  ${dateField()}<p class="small mute" style="margin-top:-4px">Jede Einnahme erhöht sofort das Budget des Monats.</p><button class="btn full" style="--c:var(--gym)">Speichern</button></form>`,s=>{
-  s.querySelector('#pp').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;p=+b.dataset.p;s.querySelectorAll('#pp button').forEach(x=>x.classList.toggle('on',x===b))};
+  s.querySelector('#pp').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;sel=b.dataset.k;s.querySelectorAll('#pp button').forEach(x=>x.classList.toggle('on',x===b));
+   const nm=s.querySelector('#nm');nm.hidden=sel!=='new';if(sel==='new')nm.querySelector('input').focus()};
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=toNum(f.get('amount'));if(!(a>0))return bad(e.target.amount);
-   put({t:'income',amount:a,person:p,note:f.get('note').trim(),date:f.get('date')||today()});close();toast(`+${eur.format(a)} Budget`)}});
+   let en;
+   if(sel==='p0'||sel==='p1')en={src:'salary',person:+sel[1],note:'Gehalt'};
+   else{const n=sel==='new'?f.get('note').trim():sel.slice(2);if(!n)return bad(e.target.note);en={src:'other',note:n}}
+   put({t:'income',amount:a,date:f.get('date')||today(),...en});close();toast(`+${eur.format(a)} ${en.src==='other'?en.note:'Gehalt'}`)}});
 }
 function sBody(){
  const W=series('weight').last,B=series('waist').last;
