@@ -374,7 +374,7 @@ function vFin(){
  const rows=[...F.inc.map(e=>({...e,plus:true})),...F.exp].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.u-a.u);
  let last='',items='';
  rows.forEach(e=>{if(e.date!==last){items+=`<div class="dayhead">${fmtDay(e.date)}</div>`;last=e.date}
-  items+=`<div class="li"><div class="d"><b>${esc(e.plus?incLabel(e):cat(e.cat).name)}</b><span>${e.plus?(e.src==='other'||!isSalary(e)?'Einnahme':''):esc(e.note||'')}</span></div><div class="a ${e.plus?'plus':''}">${e.plus?'+':'−'}${eur.format(e.amount)}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`});
+  items+=`<div class="li"><div class="d" data-edit="${e.id}" role="button" tabindex="0" style="cursor:pointer"><b>${esc(e.plus?incLabel(e):cat(e.cat).name)}</b><span>${e.plus?(e.src==='other'||!isSalary(e)?'Einnahme':''):esc(e.note||'')}</span></div><div class="a ${e.plus?'plus':''}" data-edit="${e.id}" style="cursor:pointer">${e.plus?'+':'−'}${eur.format(e.amount)}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`});
  const prev=[-1,-2,-3].map(n=>{const m=addMonths(ym,n),f=fin(m);return {m,f}}).filter(x=>x.f.income||x.f.spent);
  return demoBar()+head('Finanzen',monthName(ym),mnav('fin',ym))+
  `<div class="hero" style="--c:var(--fin)"><div class="small" style="opacity:.9;font-weight:600">Noch verfügbar</div><div class="big">${eur.format(F.rest)}</div>
@@ -495,38 +495,41 @@ function toast(msg,btn,fn){$('#tmsg').textContent=msg;const b=$('#tbtn');b.textC
 function sheet(html,onOpen){$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#scrim').classList.add('open');onOpen&&onOpen($('#sheet'));const f=$('#sheet').querySelector('[autofocus]');if(f)setTimeout(()=>f.focus(),60)}
 function close(){$('#scrim').classList.remove('open')}
 const sheetHead=t=>`<h2>${t}<button class="x" data-close aria-label="Schließen" style="width:40px;height:40px;display:grid;place-items:center">${ic('x')}</button></h2>`;
+const fmtAmt=v=>v==null?'':new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(v);
+const editBtns=id=>id?`<button type="button" class="btn ghost full" data-delsheet="${id}" style="color:var(--bad);margin-top:10px">${ic('trash')}Löschen</button>`:'';
 const dateField=v=>`<label class="f"><span>Datum</span><input type="date" name="date" value="${v||today()}" max="${today()}"></label>`;
 
 function recentCats(){const seen=[];list('expense').sort((a,b)=>b.u-a.u).forEach(e=>{if(!seen.includes(e.cat))seen.push(e.cat)});return [...seen,...CATS.map(c=>c.id).filter(c=>!seen.includes(c))]}
-function sExpense(){
- const cats=recentCats();let sel=cats[0];
- sheet(sheetHead('Ausgabe')+`<form id="frm" style="--c:var(--fin)">
- <label class="f"><span>Betrag in Euro</span><input class="amount" name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off" autofocus required></label>
+function sExpense(id){
+ const old=id?S.entries[id]:null;const cats=recentCats();let sel=old?old.cat:cats[0];
+ sheet(sheetHead(old?'Ausgabe bearbeiten':'Ausgabe')+`<form id="frm" style="--c:var(--fin)">
+ <label class="f"><span>Betrag in Euro</span><input class="amount" name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off" value="${fmtAmt(old?.amount)}" ${old?'':'autofocus'} required></label>
  <div class="f"><span>Kategorie</span><div class="chips" id="cats">${cats.map(c=>`<button type="button" data-c="${c}" class="${c===sel?'on':''}">${cat(c).name}</button>`).join('')}</div></div>
- <label class="f"><span>Notiz (optional)</span><input name="note" placeholder="z. B. Rewe" autocomplete="off"></label>
- ${dateField()}<button class="btn full" style="--c:var(--fin)">Speichern</button></form>`,s=>{
+ <label class="f"><span>Notiz (optional)</span><input name="note" placeholder="z. B. Rewe" autocomplete="off" value="${esc(old?.note||'')}"></label>
+ ${dateField(old?.date)}<button class="btn full" style="--c:var(--fin)">Speichern</button>${editBtns(id)}</form>`,s=>{
   s.querySelector('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;sel=b.dataset.c;s.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b))};
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=toNum(f.get('amount'));if(!(a>0))return bad(e.target.amount);
-   put({t:'expense',amount:a,cat:sel,note:f.get('note').trim(),date:f.get('date')||today()});close();toast(`${eur.format(a)} ${cat(sel).name} gespeichert`)}});
+   put({...(old||{}),t:'expense',amount:a,cat:sel,note:f.get('note').trim(),date:f.get('date')||today()});close();toast(`${eur.format(a)} ${cat(sel).name} gespeichert`)}});
 }
-function sIncome(){
- const P=S.settings.people;
+function sIncome(id){
+ const old=id?S.entries[id]:null;const P=S.settings.people;
  const others=[];list('income').filter(e=>!isSalary(e)).sort((a,b)=>b.u-a.u).forEach(e=>{if(e.note&&!others.includes(e.note))others.push(e.note)});
  ['Kindergeld','Zinsen'].forEach(n=>{if(!others.includes(n))others.push(n)});
  const opts=[{k:'p0',l:P[0]+' Gehalt'},{k:'p1',l:P[1]+' Gehalt'},...others.slice(0,6).map(n=>({k:'o:'+n,l:n})),{k:'new',l:'+ Andere'}];
  let sel='p0';
- sheet(sheetHead('Einnahme')+`<form id="frm" style="--c:var(--gym)">
- <label class="f"><span>Betrag in Euro</span><input class="amount" name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off" autofocus required></label>
+ if(old){if(isSalary(old))sel='p'+(old.person||0);else{sel='o:'+old.note;if(!opts.some(o=>o.k===sel))opts.splice(2,0,{k:sel,l:old.note})}}
+ sheet(sheetHead(old?'Einnahme bearbeiten':'Einnahme')+`<form id="frm" style="--c:var(--gym)">
+ <label class="f"><span>Betrag in Euro</span><input class="amount" name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off" value="${fmtAmt(old?.amount)}" ${old?'':'autofocus'} required></label>
  <div class="f"><span>Art</span><div class="chips" id="pp">${opts.map(o=>`<button type="button" data-k="${esc(o.k)}" class="${o.k===sel?'on':''}">${esc(o.l)}</button>`).join('')}</div></div>
  <label class="f" id="nm" hidden><span>Bezeichnung</span><input name="note" placeholder="z. B. Kindergeld, Zinsen, Steuererstattung" autocomplete="off"></label>
- ${dateField()}<p class="small mute" style="margin-top:-4px">Jede Einnahme erhöht sofort das Budget des Monats.</p><button class="btn full" style="--c:var(--gym)">Speichern</button></form>`,s=>{
+ ${dateField(old?.date)}<p class="small mute" style="margin-top:-4px">Jede Einnahme erhöht sofort das Budget des Monats.</p><button class="btn full" style="--c:var(--gym)">Speichern</button>${editBtns(id)}</form>`,s=>{
   s.querySelector('#pp').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;sel=b.dataset.k;s.querySelectorAll('#pp button').forEach(x=>x.classList.toggle('on',x===b));
    const nm=s.querySelector('#nm');nm.hidden=sel!=='new';if(sel==='new')nm.querySelector('input').focus()};
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=toNum(f.get('amount'));if(!(a>0))return bad(e.target.amount);
    let en;
    if(sel==='p0'||sel==='p1')en={src:'salary',person:+sel[1],note:'Gehalt'};
    else{const n=sel==='new'?f.get('note').trim():sel.slice(2);if(!n)return bad(e.target.note);en={src:'other',note:n}}
-   put({t:'income',amount:a,date:f.get('date')||today(),...en});close();toast(`+${eur.format(a)} ${en.src==='other'?en.note:'Gehalt'}`)}});
+   put({...(old||{}),person:undefined,t:'income',amount:a,date:f.get('date')||today(),...en});close();toast(`+${eur.format(a)} ${en.src==='other'?en.note:'Gehalt'}`)}});
 }
 function sBody(){
  const W=series('weight').last,B=series('waist').last;
@@ -578,7 +581,7 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
@@ -586,6 +589,8 @@ document.addEventListener('click',e=>{
  if(g.dataset.tog)return toggleDay(g.dataset.tog,g.dataset.day);
  if(g.dataset.fs){finShow=g.dataset.fs;return render()}
  if(g.dataset.fx)return sFixed(g.dataset.fx);
+ if(g.dataset.edit){const x=S.entries[g.dataset.edit];if(!x)return;return x.t==='income'?sIncome(x.id):sExpense(x.id)}
+ if(g.dataset.delsheet){close();const x=S.entries[g.dataset.delsheet];return remove(g.dataset.delsheet,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.hasAttribute('data-close'))return close();
  if(g.dataset.confirm)return sConfirm(g.dataset.confirm);
  if(g.id==='saveSet'){const w=toNum($('#warn').value);S.settings.people=[$('#p0').value.trim()||'Ich',$('#p1').value.trim()||'Partnerin'];if(w>0)S.settings.warn=w;S.settings.goal=+$('#goal').value;S.settings.u=Date.now();save();render();return toast('Gespeichert')}
