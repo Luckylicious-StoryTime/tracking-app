@@ -254,11 +254,12 @@ const AREAS=[
 {id:'einstellungen',name:'Mehr',icon:'gear',c:'var(--ink)'}];
 
 /* ---------- Daten ---------- */
-const blank=()=>({v:1,entries:{},fixed:{},settings:{warn:80,people:['Piotr','Daniela'],goal:1,ptsGym:3,ptsRead:1,ptsStudy:1,ptsModule:25}});
+const blank=()=>({v:1,entries:{},fixed:{},settings:{warn:80,people:['Piotr','Daniela'],goal:1,ptsGym:3,ptsRead:1,ptsStudy:3,ptsModule:25,sv:2}});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v)return s}catch(e){}return null}
 let S=load()||seed();
 if(S.settings.ptsGym==null){S.settings.ptsGym=3;S.settings.ptsRead=1}
-if(S.settings.ptsStudy==null){S.settings.ptsStudy=1;S.settings.ptsModule=25}
+if(S.settings.ptsStudy==null){S.settings.ptsStudy=3;S.settings.ptsModule=25;S.settings.sv=2}
+if(!S.settings.sv){S.settings.sv=2;if(S.settings.ptsStudy===1)S.settings.ptsStudy=3;S.settings.u=Date.now()}
 if(S.settings.people[1]==='Ehefrau'){S.settings.people[1]='Daniela';S.settings.u=Date.now()}
 let syncHook=null;
 function save(){S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} if(syncHook)syncHook()}
@@ -426,10 +427,10 @@ function stats(){
  const g=dates('training'),r=dates('read'),st=S.settings;
  const redeemed=list('redeem'),spent=redeemed.reduce((a,e)=>a+(e.cost||0),0);
  const rm=readMin(),readBlocks=[...r].reduce((a,d)=>a+Math.max(1,Math.floor((rm[d]||15)/15)),0);
- const sm=studyMin(),sDays=Object.keys(sm).filter(d=>sm[d]>=30).sort(),studyMins=Object.values(sm).reduce((a,v)=>a+v,0),studyBlocks=Object.values(sm).reduce((a,v)=>a+Math.floor(v/15),0);
+ const sm=studyMin(),sDays=Object.keys(sm).filter(d=>sm[d]>=30).sort(),studyMins=Object.values(sm).reduce((a,v)=>a+v,0),studyPtsSum=Object.values(sm).reduce((a,v)=>a+studyPts(v),0);
  let studyRun=0;{let r2=0,pv=null;sDays.forEach(d=>{r2=pv&&addDays(pv,1)===d?r2+1:1;studyRun=Math.max(studyRun,r2);pv=d})}
  const modulesDone=list('module').filter(m=>m.status==='done').length;
- const base=g.size*st.ptsGym+readBlocks*st.ptsRead+studyBlocks*(st.ptsStudy??1)+modulesDone*(st.ptsModule??25);
+ const base=g.size*st.ptsGym+readBlocks*st.ptsRead+studyPtsSum+modulesDone*(st.ptsModule??25);
  const byM={};r.forEach(d=>byM[ymOf(d)]=(byM[ymOf(d)]||0)+1);
  const cur=ymOf(today()),perfect=Object.entries(byM).some(([m,n])=>m<cur&&n>=new Date(+m.slice(0,4),+m.slice(5),0).getDate());
  const weeks=new Set([...g].map(monday)),all=[...g,...r].sort();
@@ -458,7 +459,7 @@ function vRewards(){
  const x=stats(),l=rewards(),st=S.settings;
  return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><h1>Belohnungen</h1></div></div>
  <div class="hero" style="background:linear-gradient(135deg,#6d3fd6,#9b59d0)"><div class="small" style="opacity:.9;font-weight:600">Deine Punkte · 1 Punkt = 1 €</div><div class="big">${x.points}</div>
-  <div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsGym}</b>pro Training</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsRead}</b>pro Lesetag</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsModule??25}</b>pro Modul</div></div></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsGym}</b>pro Training</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsRead}</b>pro Lesetag</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsStudy??3}</b>pro Studiumeinheit</div></div></div>
  <div class="sec">Wunschliste</div>
  ${l.map(r=>{const can=x.points>=r.cost;return `<div class="card" style="--c:var(--rw)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b data-rw="${r.id}" role="button" tabindex="0" style="cursor:pointer;flex:1">${esc(r.name)}</b><span class="mute">${r.cost} Punkte</span></div>
   <div style="height:8px;border-radius:9px;background:var(--soft);margin:10px 0 6px;overflow:hidden"><i style="display:block;height:100%;border-radius:9px;background:var(--rw);width:${Math.min(100,x.points/r.cost*100).toFixed(0)}%"></i></div>
@@ -637,10 +638,10 @@ function vBody(){
 }
 
 function studyMin(){const m={};list('study').forEach(e=>{m[e.date]=Math.max(m[e.date]||0,e.min||30)});return m}
-const studyPts=min=>Math.floor(min/15)*(S.settings.ptsStudy??1);
+const studyPts=min=>min>=30?(S.settings.ptsStudy??3)+Math.floor((min-30)/15):Math.floor(min/15);
 function sStudy(d){
  const ex=list('study').filter(e=>e.date===d),cur=ex.length?Math.max(...ex.map(e=>e.min||30)):30;
- sheet(sheetHead(`Studium · ${fmtDay(d)}`)+`<p class="mute" style="margin-top:0">Wie lange hast du gelernt? Ab 30 Minuten zählt der Tag. Je 15 Minuten gibt es ${S.settings.ptsStudy??1} Punkt${(S.settings.ptsStudy??1)===1?'':'e'}.</p>
+ sheet(sheetHead(`Studium · ${fmtDay(d)}`)+`<p class="mute" style="margin-top:0">Wie lange hast du gelernt? Ab 30 Minuten zählt der Tag: ${S.settings.ptsStudy??3} Punkte, jede weitere Viertelstunde +1.</p>
  <div class="chips" style="--c:var(--study);margin-bottom:16px" id="mins">${[15,30,45,60,90,120,180].map(n=>`<button type="button" data-min="${n}" class="${n===cur?'on':''}">${{15:'15 Min',30:'30 Min',45:'45 Min',60:'1 Std',90:'1,5 Std',120:'2 Std',180:'3 Std'}[n]}</button>`).join('')}</div>
  <div class="stack"><button class="btn full" style="--c:var(--study)" id="rs">Speichern</button>${ex.length?'<button class="btn ghost full" id="rx" style="color:var(--bad)">Lerntag entfernen</button>':''}</div>`,s=>{
   let m=cur;s.querySelector('#mins').onclick=e=>{const b=e.target.closest('[data-min]');if(!b)return;m=+b.dataset.min;s.querySelectorAll('#mins button').forEach(x=>x.classList.toggle('on',x===b))};
@@ -805,7 +806,7 @@ function vSet(){
   <label class="f"><span>Warnschwelle Gewicht (kg)</span><input id="warn" inputmode="decimal" value="${n1(st.warn)}"></label>
   <label class="f"><span>Trainings pro Woche, die als geschafft zählen</span><select id="goal">${[1,2,3].map(n=>`<option ${n===st.goal?'selected':''}>${n}</option>`).join('')}</select></label>
   <div class="pair"><label class="f"><span>Punkte pro Training</span><input id="pg" inputmode="numeric" value="${st.ptsGym}"></label><label class="f"><span>Punkte pro Lesetag</span><input id="pr" inputmode="numeric" value="${st.ptsRead}"></label></div>
-  <div class="pair"><label class="f"><span>Punkte je 15 Min Studium</span><input id="ps" inputmode="numeric" value="${st.ptsStudy??1}"></label><label class="f"><span>Punkte pro Modul</span><input id="pm" inputmode="numeric" value="${st.ptsModule??25}"></label></div>
+  <div class="pair"><label class="f"><span>Punkte pro Studiumeinheit (30 Min)</span><input id="ps" inputmode="numeric" value="${st.ptsStudy??3}"></label><label class="f"><span>Punkte pro Modul</span><input id="pm" inputmode="numeric" value="${st.ptsModule??25}"></label></div>
   <button class="btn full" id="saveSet">Speichern</button></div>
  <div class="card"><h2>Daten</h2>
   ${syncCard()}
@@ -817,7 +818,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.17</p>`;
+ <p class="small mute">Tracking · Version 0.18</p>`;
 }
 
 function trashItems(){
