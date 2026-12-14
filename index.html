@@ -170,7 +170,7 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
 <script>
 {
 /* ---------- Abgleich-Zugang (Supabase, öffentlicher Schlüssel) ---------- */
-const CFG={url:'',key:''};
+const CFG={url:'https://dnvhwepecqiflrqldlbw.supabase.co',key:'sb_publishable_-Tfh6Gafnduviz6PDykrAg_Wqa1wWTU'};
 /* ---------- Grundlagen ---------- */
 const KEY='tracking-v1';
 const $=s=>document.querySelector(s);
@@ -581,7 +581,7 @@ function syncCard(){
  if(!SY.user)return `<form id="login" class="stack" style="margin-bottom:14px"><p class="small mute" style="margin:0">Melde dich an, damit iPhone und iPad dieselben Daten haben.</p>
   <label class="f" style="margin:0"><span>E-Mail</span><input name="em" type="email" autocomplete="username" required></label>
   <label class="f" style="margin:0"><span>Passwort</span><input name="pw" type="password" autocomplete="current-password" required></label>
-  ${SY.err?`<p class="small" style="color:var(--bad);margin:0">${esc(SY.err)}</p>`:''}<button class="btn full">Anmelden</button></form>`;
+  ${SY.err?`<p class="small" style="color:var(--bad);margin:0">${esc(SY.err)}</p>`:''}<button class="btn full">Anmelden</button><button type="button" class="btn ghost full" id="signup">Erstes Mal? Konto anlegen</button></form>`;
  const t=SY.last?new Date(SY.last).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'noch nie';
  return `<p class="small mute" style="margin-top:0">Abgleich aktiv für ${esc(SY.user.email)}. Zuletzt: ${t}${SY.err?` · <span style="color:var(--bad)">${esc(SY.err)}</span>`:''}</p>
   <div class="stack" style="margin-bottom:10px"><button class="btn full" id="syncNow">Jetzt abgleichen</button><button class="btn ghost full" id="logout">Abmelden</button></div>`;
@@ -598,7 +598,7 @@ async function syncNow(){
  if(!SY.sb||!SY.user||SY.busy||!navigator.onLine)return;SY.busy=true;
  try{
   const since=SY.last-3*864e5;
-  const {data,error}=await SY.sb.from('items').select('id,data,u').gt('u',SY.last?since:0).limit(100000);if(error)throw error;
+  const data=[];for(let from=0;;from+=1000){const {data:pg,error}=await SY.sb.from('items').select('id,data,u').gt('u',SY.last?since:0).order('id').range(from,from+999);if(error)throw error;data.push(...pg);if(pg.length<1000)break}
   let changed=false;
   for(const r of data){const [k,id]=[r.id.slice(0,1),r.id.slice(2)];
    if(k==='e'){const l=S.entries[id];if(!l||l.u<r.u){S.entries[id]=r.data;changed=true}}
@@ -625,6 +625,11 @@ document.addEventListener('submit',async e=>{
  SY.last=0;save();await syncNow();render();toast('Angemeldet, Daten abgeglichen');
 });
 document.addEventListener('click',async e=>{
+ if(e.target.closest('#signup')){const fm=$('#login');if(!fm.reportValidity())return;const f=new FormData(fm);
+  const {data,error}=await SY.sb.auth.signUp({email:f.get('em').trim(),password:f.get('pw')});
+  if(error){SY.err=/Registrierung|Database error/i.test(error.message)?'Es gibt schon ein Konto. Bitte anmelden.':/password/i.test(error.message)?'Passwort zu kurz (mindestens 6 Zeichen).':'Konto anlegen fehlgeschlagen.';return render()}
+  if(data.session){SY.user=data.user;SY.err='';if(S.demo){const keep=S.settings;S=blank();S.settings=keep}SY.last=0;save();await syncNow();render();return toast('Konto angelegt, Abgleich aktiv')}
+  SY.err='';render();return sheet(sheetHead('Fast geschafft')+'<p>Supabase hat dir eine E-Mail geschickt. Tippe dort auf den Bestätigungslink und melde dich danach hier mit E-Mail und Passwort an.</p><button class="btn full" data-close>Okay</button>')}
  if(e.target.closest('#syncNow')){await syncNow();toast(SY.err||'Abgeglichen')}
  if(e.target.closest('#logout')){await SY.sb.auth.signOut();SY.user=null;render()}
 });
