@@ -355,7 +355,7 @@ function vHome(){
   lastWaist>=6?{c:'var(--body)',i:'tape',b:'Bauchumfang messen',s:B.last?`Zuletzt vor ${lastWaist} Tagen`:'Noch kein Wert',done:false,act:'body'}:null,
   {c:'var(--gym)',i:'gym',b:'Training',s:gymT?'Heute erledigt':thisW>=S.settings.goal?`Woche geschafft (${thisW}×)`:'Diese Woche noch offen',done:gymT,act:'gym'},
   ...abos(ymOf(t)).l.filter(x=>x.d&&x.d.dl&&x.d.days<=30).map(x=>({c:'var(--warn)',i:'wallet',b:`${x.f.name} kündigen?`,s:`Frist bis ${fmtD(x.d.dl)} · noch ${x.d.days} Tage`,done:false,act:'abo:'+x.f.id})),
-  {c:'var(--read)',i:'book',b:'15 Minuten lesen',s:readT?'Heute erledigt':`${readM} Tage im ${MON[d.getMonth()]}`,done:readT,act:'read'}
+  {c:'var(--read)',i:'book',b:'15 Minuten lesen',s:readT?`Heute ${readMin()[t]||15} Min · Tipp zum Ändern`:`${readM} Tage im ${MON[d.getMonth()]}`,done:readT,act:'read'}
  ].filter(Boolean);
  return demoBar()+head(hello+', '+esc(S.settings.people[0]),`${WD[d.getDay()]==='So'?'Sonntag':fmtDay(t)==='Heute'?d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):''}`)+
  `<div class="grid tiles">
@@ -401,7 +401,8 @@ const BADGES=[
 function stats(){
  const g=dates('training'),r=dates('read'),st=S.settings;
  const redeemed=list('redeem'),spent=redeemed.reduce((a,e)=>a+(e.cost||0),0);
- const earned=g.size*st.ptsGym+r.size*st.ptsRead;
+ const rm=readMin(),readBlocks=[...r].reduce((a,d)=>a+Math.max(1,Math.floor((rm[d]||15)/15)),0);
+ const earned=g.size*st.ptsGym+readBlocks*st.ptsRead;
  const byM={};r.forEach(d=>byM[ymOf(d)]=(byM[ymOf(d)]||0)+1);
  const cur=ymOf(today()),perfect=Object.entries(byM).some(([m,n])=>m<cur&&n>=new Date(+m.slice(0,4),+m.slice(5),0).getDate());
  const weeks=new Set([...g].map(monday)),all=[...g,...r].sort();
@@ -589,10 +590,24 @@ function vBody(){
  <div class="sec">Letzte Einträge</div><div class="list">${recent.map(e=>`<div class="li"><div class="d"><b>${e.t==='weight'?'Gewicht':'Bauchumfang'}</b><span>${fmtDay(e.date)}</span></div><div class="a">${n1(e.value)} ${e.t==='weight'?'kg':'cm'}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`).join('')||'<div class="li mute">Noch nichts eingetragen.</div>'}</div>`;
 }
 
+function readMin(){const m={};list('read').forEach(e=>{m[e.date]=Math.max(m[e.date]||0,e.min||15)});return m}
+const readPts=min=>Math.max(1,Math.floor(min/15))*S.settings.ptsRead;
+function sRead(d){
+ const ex=list('read').filter(e=>e.date===d),cur=Math.max(15,...ex.map(e=>e.min||15));
+ sheet(sheetHead(`Lesen · ${fmtDay(d)}`)+`<p class="mute" style="margin-top:0">Wie lange hast du gelesen? Je 15 Minuten gibt es ${S.settings.ptsRead} Punkt${S.settings.ptsRead===1?'':'e'}.</p>
+ <div class="chips" style="--c:var(--read);margin-bottom:16px" id="mins">${[15,30,45,60,90,120].map(n=>`<button type="button" data-min="${n}" class="${n===cur?'on':''}">${{15:'15 Min',30:'30 Min',45:'45 Min',60:'1 Std',90:'1,5 Std',120:'2 Std'}[n]}</button>`).join('')}</div>
+ <div class="stack"><button class="btn full" style="--c:var(--read)" id="rs">Speichern</button><button class="btn ghost full" id="rx" style="color:var(--bad)">Lesetag entfernen</button></div>`,s=>{
+  let m=cur;s.querySelector('#mins').onclick=e=>{const b=e.target.closest('[data-min]');if(!b)return;m=+b.dataset.min;s.querySelectorAll('#mins button').forEach(x=>x.classList.toggle('on',x===b))};
+  s.querySelector('#rs').onclick=()=>{const b=stats();ex.forEach(e=>{e.del=true;e.u=Date.now()});put({t:'read',date:d,min:m});close();
+   toast(`${m} Minuten gelesen · ${readPts(m)} Punkt${readPts(m)===1?'':'e'} für den Tag`);celebrate(b)};
+  s.querySelector('#rx').onclick=()=>{ex.forEach(e=>{e.del=true;e.u=Date.now()});save();close();render();toast('Lesetag entfernt','Rückgängig',()=>{ex.forEach(e=>{e.del=false;e.u=Date.now()});save();render()})};
+ });
+}
 function calendar(ym,set,kind){
+ const rm=kind==='read'?readMin():{};
  const first=parse(ym+'-01'),days=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),off=(first.getDay()+6)%7,t=today();
  let h=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(off);
- for(let i=1;i<=days;i++){const d=`${ym}-${pad(i)}`;h+=`<button class="${set.has(d)?'on':''} ${d===t?'td':''}" data-tog="${kind}" data-day="${d}" ${d>t?'disabled':''} aria-pressed="${set.has(d)}" aria-label="${i}. ${MON[first.getMonth()]}">${i}</button>`}
+ for(let i=1;i<=days;i++){const d=`${ym}-${pad(i)}`;h+=`<button class="${set.has(d)?'on':''} ${d===t?'td':''}" data-tog="${kind}" data-day="${d}" ${d>t?'disabled':''} aria-pressed="${set.has(d)}" aria-label="${i}. ${MON[first.getMonth()]}"><span style="line-height:1">${i}${rm[d]>15?`<small style="display:block;font-size:10px;font-weight:600;opacity:.9">${rm[d]}′</small>`:''}</span></button>`}
  return `<div class="cal">${h}</div>`;
 }
 
@@ -615,10 +630,11 @@ function vRead(){
  const inM=[...set].filter(d=>ymOf(d)===ym).length;
  const daysSoFar=ym===ymOf(t)?+t.slice(8):new Date(+ym.slice(0,4),+ym.slice(5),0).getDate();
  let run=0;for(let d=set.has(t)?t:addDays(t,-1);set.has(d);d=addDays(d,-1))run++;
+ const rm=readMin(),minM=[...set].filter(d=>ymOf(d)===ym).reduce((a,d)=>a+(rm[d]||15),0);
  return demoBar()+head('Lesen','Ein Tag zählt ab 15 Minuten')+
- `<button class="btn big-act" style="--c:var(--read);margin-bottom:14px" data-act="read">${ic('check')}${set.has(t)?'Heute gelesen':'Heute 15 Minuten gelesen'}</button>
- <div class="kv" style="margin-bottom:14px"><div><b>${inM}</b><span>Tage im ${MON[+ym.slice(5)-1]}</span></div><div><b>${daysSoFar?pct(inM/daysSoFar):'–'}</b><span>der Tage bisher</span></div><div><b>${run}</b><span>Tage am Stück</span></div><div><b>${[...set].filter(d=>d.slice(0,4)===t.slice(0,4)).length}</b><span>Tage ${t.slice(0,4)}</span></div></div>
- <div class="card" style="--c:var(--read);max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(ym)}</h2>${mnav('read',ym)}</div>${calendar(ym,set,'read')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag hakt ihn ab, zweiter Tipp nimmt es zurück.</p></div>`;
+ `<button class="btn big-act" style="--c:var(--read);margin-bottom:14px" data-act="read">${ic('check')}${set.has(t)?`Heute ${rm[t]||15} Minuten gelesen · ändern`:'Heute 15 Minuten gelesen'}</button>
+ <div class="kv" style="margin-bottom:14px"><div><b>${inM}</b><span>Tage im ${MON[+ym.slice(5)-1]}</span></div><div><b>${daysSoFar?pct(inM/daysSoFar):'–'}</b><span>der Tage bisher</span></div><div><b>${run}</b><span>Tage am Stück</span></div><div><b>${minM>=60?n1(minM/60).replace(',0','')+' Std':minM+' Min'}</b><span>Lesezeit im ${MON[+ym.slice(5)-1]}</span></div></div>
+ <div class="card" style="--c:var(--read);max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(ym)}</h2>${mnav('read',ym)}</div>${calendar(ym,set,'read')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag trägt 15 Minuten ein. Tipp auf einen abgehakten Tag: Lesezeit ändern (30, 45, 60 Min …) oder entfernen. Je 15 Minuten gibt es einen Punkt.</p></div>`;
 }
 
 function vSet(){
@@ -641,7 +657,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.6</p>`;
+ <p class="small mute">Tracking · Version 0.7</p>`;
 }
 
 function trashItems(){
@@ -775,8 +791,9 @@ function bad(el){el.style.borderColor='var(--bad)';el.focus();toast('Bitte eine 
 
 function toggleDay(t,d){
  const ex=list(t).filter(e=>e.date===d);
+ if(t==='read'&&ex.length)return sRead(d);
  if(ex.length){ex.forEach(e=>{e.del=true;e.u=Date.now()});save();render();toast(t==='read'?'Lesetag entfernt':'Training entfernt','Rückgängig',()=>{ex.forEach(e=>{e.del=false;e.u=Date.now()});save();render()})}
- else{const b=stats();put({t,date:d});toast(t==='read'?`Lesetag eingetragen · +${S.settings.ptsRead} Punkt${S.settings.ptsRead===1?'':'e'}`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}
+ else{const b=stats();put({t,date:d});toast(t==='read'?`15 Min eingetragen · +${S.settings.ptsRead} Punkt${S.settings.ptsRead===1?'':'e'} · Länger? Nochmal tippen`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}
 }
 function act(a){
  if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a==='reward')sReward();else if(a.startsWith('abo:'))sFixed(a.slice(4));
