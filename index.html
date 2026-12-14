@@ -146,6 +146,8 @@ nav .brand{display:none}
 .big-act{width:100%;min-height:72px;font-size:19px;border-radius:20px}
 .pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
 .split{display:grid;gap:14px;margin-bottom:14px}.split .card{margin:0}
+.duo{display:grid;gap:14px}@media(min-width:1100px){.duo{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.narrow{max-width:860px}
 @media(min-width:900px){.split{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:none;align-items:flex-end;justify-content:center}
@@ -474,7 +476,7 @@ function vFin(){
  const ym=finYM,F=fin(ym);
  const used=F.income?Math.min(1,(F.fixed+F.spent)/F.income):0;
  return demoBar()+head('Finanzen',monthName(ym),mnav('fin',ym))+
- `<div class="hero" style="--c:var(--fin)"><div class="small" style="opacity:.9;font-weight:600">Noch verfügbar</div><div class="big">${eur.format(F.rest)}</div>
+ `<div class="narrow"><div class="hero" style="--c:var(--fin)"><div class="small" style="opacity:.9;font-weight:600">Noch verfügbar</div><div class="big">${eur.format(F.rest)}</div>
   <div class="bar"><i style="width:${(used*100).toFixed(0)}%"></i></div><div class="small" style="opacity:.9">${pct(used)} des Budgets verbraucht</div></div>
  <div class="kv4">
   ${tile('einnahmen','',eur0.format(F.income),'Einnahmen')}
@@ -483,7 +485,7 @@ function vFin(){
   ${tile('abos','r',eur0.format(abos(ym).total),'Abos','box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--abo) 55%,transparent)')}
   <a href="#sparrate" class="ring" style="color:inherit;text-decoration:none" aria-label="Sparrate"><svg viewBox="0 0 40 40"><circle r="16" cx="20" cy="20" fill="none" stroke="var(--soft)" stroke-width="5"/>${F.rate>0?`<circle r="16" cx="20" cy="20" fill="none" stroke="var(--gym)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,F.rate*100).toFixed(1)} 100"/>`:''}</svg><div><b>${F.rate==null?'–':pct(F.rate)}</b><span>Sparrate</span></div></a>
  </div>
- <a href="#vormonate" class="row" style="color:inherit;text-decoration:none;--c:var(--fin)"><span class="ic">${ic('wallet')}</span><span class="t"><b>Vormonate vergleichen</b><span>Budget, Ausgaben und Rest der letzten Monate</span></span>${ic('right').replace('<svg','<svg style="width:20px;height:20px;color:var(--mute)"')}</a>`;
+ <a href="#vormonate" class="row" style="color:inherit;text-decoration:none;--c:var(--fin)"><span class="ic">${ic('wallet')}</span><span class="t"><b>Vormonate vergleichen</b><span>Budget, Ausgaben und Rest der letzten Monate</span></span>${ic('right').replace('<svg','<svg style="width:20px;height:20px;color:var(--mute)"')}</a></div>`;
 }
 function entryRows(rows){
  let last='',items='';
@@ -502,8 +504,8 @@ function vEin(){
 function vAus(){
  const F=fin(finYM),parts=Object.entries(F.byCat).map(([k,v])=>({v,name:cat(k).name,c:cat(k).c})).sort((a,b)=>b.v-a.v);
  return subHead('Ausgaben',true)+`<button class="btn full" style="--c:var(--fin);margin-bottom:14px" data-act="expense">${ic('minus')}Ausgabe eintragen</button>
- <div class="card"><h2>Nach Kategorie · ${eur.format(F.spent)}</h2>${donut(parts)}</div>
- <div class="sec">Alle Ausgaben</div>${entryRows([...F.exp].sort(byDate))}`;
+ <div class="duo"><div class="card" style="margin:0"><h2>Nach Kategorie · ${eur.format(F.spent)}</h2>${donut(parts)}</div>
+ <div>${entryRows([...F.exp].sort(byDate))}</div></div>`;
 }
 function vFix(){return subHead('Fixkosten',true)+fixedView(fin(finYM))}
 function vRate(){return subHead('Sparrate',false)+rateView(finYM)}
@@ -637,17 +639,16 @@ function vRead(){
  return demoBar()+head('Lesen','Ein Tag zählt ab 15 Minuten')+
  `<button class="btn big-act" style="--c:var(--read);margin-bottom:14px" data-act="read">${ic('check')}${set.has(t)?`Heute ${rm[t]||15} Minuten gelesen · ändern`:'Heute 15 Minuten gelesen'}</button>
  <div class="kv" style="margin-bottom:14px"><div><b>${inM}</b><span>Tage im ${MON[+ym.slice(5)-1]}</span></div><div><b>${daysSoFar?pct(inM/daysSoFar):'–'}</b><span>der Tage bisher</span></div><div><b>${run}</b><span>Tage am Stück</span></div><div><b>${minM>=60?n1(minM/60).replace(',0','')+' Std':minM+' Min'}</b><span>Lesezeit im ${MON[+ym.slice(5)-1]}</span></div></div>
- <div class="card" style="--c:var(--read);max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(ym)}</h2>${mnav('read',ym)}</div>${calendar(ym,set,'read')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag trägt 15 Minuten ein. Tipp auf einen abgehakten Tag: Lesezeit ändern (30, 45, 60 Min …) oder entfernen. Je 15 Minuten gibt es einen Punkt.</p></div>
- ${shelf()}`;
+ <div class="duo"><div class="card" style="--c:var(--read);margin:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(ym)}</h2>${mnav('read',ym)}</div>${calendar(ym,set,'read')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag trägt 15 Minuten ein. Tipp auf einen abgehakten Tag: Lesezeit ändern (30, 45, 60 Min …) oder entfernen. Je 15 Minuten gibt es einen Punkt.</p></div>
+ <div>${shelf()}</div></div>`;
 }
 function shelf(){
  const b=list('book'),cur=b.filter(x=>x.status!=='done').sort((a,c)=>c.u-a.u),y=String(bookYear);
  const done=b.filter(x=>x.status==='done'&&(x.date||'').slice(0,4)===y).sort((a,c)=>a.date<c.date?1:-1);
  const comics=done.filter(x=>x.kind==='comic').length,books=done.length-comics;
  const row=x=>`<div class="li" data-book="${x.id}" role="button" tabindex="0" style="cursor:pointer">${x.cover?`<img src="${esc(x.cover)}" alt="" loading="lazy" style="flex:none;width:40px;height:58px;object-fit:cover;border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.18);background:var(--soft)">`:`<span class="ic" style="flex:none;width:40px;height:58px;border-radius:5px;display:grid;place-items:center;background:color-mix(in srgb,var(--read) ${x.status==='done'?'85%':'25%'},transparent);color:#fff;font-weight:700;font-size:13px">${x.kind==='comic'?'C':'B'}</span>`}<div class="d"><b>${esc(x.title)}</b><span>${esc(x.author||'')}${x.author?' · ':''}${x.status==='done'?'fertig '+fmtD(x.date):'angefangen '+fmtD(x.start||x.date)}</span></div>${x.stars?`<div class="a" style="color:var(--read)">${'★'.repeat(x.stars)}</div>`:''}</div>`;
- return `<div class="sec" style="display:flex;justify-content:space-between;align-items:center"><span>Bücherregal</span></div>
+ return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Bücherregal</h2><div class="mnav"><button data-by="-1" aria-label="Vorjahr">${ic('left')}</button><button data-by="1" aria-label="Nächstes Jahr" ${bookYear>=+today().slice(0,4)?'disabled style="opacity:.35"':''}>${ic('right')}</button></div></div>
  <div class="kv4" style="margin-bottom:12px"><div style="--c:var(--read)"><b>${done.length}</b><span>Gelesen ${y}</span></div><div class="r"><b>${books} · ${comics}</b><span>Bücher · Comics</span></div></div>
- <div style="display:flex;justify-content:flex-end;margin:-4px 0 8px"><div class="mnav"><button data-by="-1" aria-label="Vorjahr">${ic('left')}</button><button data-by="1" aria-label="Nächstes Jahr" ${bookYear>=+today().slice(0,4)?'disabled style="opacity:.35"':''}>${ic('right')}</button></div></div>
  ${cur.length?`<div class="sec">Lese ich gerade</div><div class="list">${cur.map(row).join('')}</div>`:''}
  ${done.some(x=>x.cover)?`<div class="sec">Regal ${y}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px;margin-bottom:14px">${done.filter(x=>x.cover).map(x=>`<img src="${esc(x.cover)}" alt="${esc(x.title)}" title="${esc(x.title)}" data-book="${x.id}" loading="lazy" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.2);cursor:pointer;background:var(--soft)">`).join('')}</div>`:''}
  <div class="sec">Fertig gelesen ${y}</div><div class="list">${done.map(row).join('')||'<div class="li mute small">Noch nichts in diesem Jahr.</div>'}</div>
