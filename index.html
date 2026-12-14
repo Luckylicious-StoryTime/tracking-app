@@ -275,7 +275,8 @@ function seed(){
   for(let d=1;d<=last;d++){const n=rnd()<.35?0:rnd()<.7?1:2;
    for(let k=0;k<n;k++){const [c,[a,b]]=ex[rnd()<.45?0:Math.floor(rnd()*ex.length)];add({t:'expense',date:`${ym}-${pad(d)}`,amount:+(a+rnd()*(b-a)).toFixed(2),cat:c})}}
  }
- add({t:'reward',name:'Neuer Comic',cost:25,date:t});add({t:'reward',name:'Essen gehen mit Daniela',cost:90,date:t});
+ add({t:'reward',name:'Neuer Comic',cost:25,date:t});
+ add({t:'book',title:'Der Hobbit',author:'J. R. R. Tolkien',kind:'book',status:'done',stars:5,start:addDays(t,-60),date:addDays(t,-31)});add({t:'book',title:'Asterix bei den Briten',kind:'comic',status:'done',stars:4,start:addDays(t,-20),date:addDays(t,-18)});add({t:'book',title:'Atomic Habits',author:'James Clear',kind:'book',status:'reading',start:addDays(t,-9),date:addDays(t,-9)});add({t:'reward',name:'Essen gehen mit Daniela',cost:90,date:t});
  const from=addMonths(ymOf(t),-2);
  [['Miete',1050,'wohnen'],['Strom',89,'wohnen'],['Versicherungen',134,'sonst'],['Handyverträge',32,'abos'],['Streaming',19.99,'abos'],['Fitnessstudio',29.9,'gesund']]
   .forEach(([name,amount,c])=>{const id=uid()+name;s.fixed[id]={id,name,amount,cat:c,from,u:Date.now()}});
@@ -336,7 +337,7 @@ function donut(parts){
 }
 
 /* ---------- Ansichten ---------- */
-let view='home',finYM=ymOf(today()),readYM=ymOf(today()),gymYM=ymOf(today()),finShow='list';
+let bookYear=+today().slice(0,4),view='home',finYM=ymOf(today()),readYM=ymOf(today()),gymYM=ymOf(today()),finShow='list';
 const demoBar=()=>S.demo?`<div class="demo"><span>Das sind Beispieldaten zum Ausprobieren.</span><a href="#einstellungen">Löschen</a></div>`:'';
 function head(title,sub,right=''){return `<div class="top"><div><h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${right}</div>`}
 function mnav(which,ym){return `<div class="mnav"><button data-m="${which}" data-d="-1" aria-label="Vormonat">${ic('left')}</button><button data-m="${which}" data-d="1" aria-label="Nächster Monat" ${ym>=ymOf(today())?'disabled style="opacity:.35"':''}>${ic('right')}</button></div>`}
@@ -397,7 +398,8 @@ const BADGES=[
  {id:'rr7',e:'📗',n:'7 Tage am Stück gelesen',ok:x=>x.readRun>=7},{id:'rr30',e:'📕',n:'30 Tage am Stück gelesen',ok:x=>x.readRun>=30},
  {id:'combo10',e:'🤝',n:'10× Training und Lesen am selben Tag',ok:x=>x.combo>=10},
  {id:'s20',e:'🐷',n:'Monat mit 20 % Sparrate',ok:x=>x.bestRate>=.2},{id:'s30',e:'💰',n:'Monat mit 30 % Sparrate',ok:x=>x.bestRate>=.3},
- {id:'wz30',e:'⚖️',n:'30 Tage gewogen',ok:x=>x.weighDays>=30},{id:'red5',e:'🛍️',n:'5 Belohnungen eingelöst',ok:x=>x.redeemed>=5},{id:'p1000',e:'💎',n:'1.000 Punkte gesammelt',ok:x=>x.earned>=1000}];
+ {id:'wz30',e:'⚖️',n:'30 Tage gewogen',ok:x=>x.weighDays>=30},{id:'red5',e:'🛍️',n:'5 Belohnungen eingelöst',ok:x=>x.redeemed>=5},{id:'p1000',e:'💎',n:'1.000 Punkte gesammelt',ok:x=>x.earned>=1000},
+ {id:'b1',e:'📘',n:'Erstes Buch beendet',ok:x=>x.booksDone>=1},{id:'b10',e:'📚',n:'10 Bücher oder Comics',ok:x=>x.booksDone>=10},{id:'b12y',e:'🗂️',n:'12 in einem Jahr',ok:x=>x.bestBookYear>=12},{id:'b25',e:'🏰',n:'25 Bücher oder Comics',ok:x=>x.booksDone>=25}];
 function stats(){
  const g=dates('training'),r=dates('read'),st=S.settings;
  const redeemed=list('redeem'),spent=redeemed.reduce((a,e)=>a+(e.cost||0),0);
@@ -411,7 +413,8 @@ function stats(){
  const wc={};g.forEach(d=>{const w=monday(d);wc[w]=(wc[w]||0)+1});const bonusWeeks=Object.values(wc).filter(n=>n>=3).length,weeks2=Object.values(wc).filter(n=>n>=2).length;
  const combo=[...g].filter(d=>r.has(d)).length,weighDays=dates('weight').size;
  const ms=new Set(list('income').map(e=>ymOf(e.date)));let bestRate=0;ms.forEach(m=>{if(m<cur){const f=fin(m);if(f.rate!=null)bestRate=Math.max(bestRate,f.rate)}});
- return {readRun,bonusWeeks,weeks2,combo,weighDays,bestRate,gym:g.size,read:r.size,earned,spent,points:earned-spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
+ const bd=list('book').filter(b=>b.status==='done'),by={};bd.forEach(b=>{const k=(b.date||'').slice(0,4);by[k]=(by[k]||0)+1});
+ return {booksDone:bd.length,bestBookYear:Math.max(0,...Object.values(by)),readRun,bonusWeeks,weeks2,combo,weighDays,bestRate,gym:g.size,read:r.size,earned,spent,points:earned-spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
 }
 const rewards=()=>list('reward').sort((a,b)=>a.cost-b.cost);
 function nextReward(p){const l=rewards();return l.find(r=>r.cost<=p)||l.find(r=>r.cost>p)||null}
@@ -634,7 +637,39 @@ function vRead(){
  return demoBar()+head('Lesen','Ein Tag zählt ab 15 Minuten')+
  `<button class="btn big-act" style="--c:var(--read);margin-bottom:14px" data-act="read">${ic('check')}${set.has(t)?`Heute ${rm[t]||15} Minuten gelesen · ändern`:'Heute 15 Minuten gelesen'}</button>
  <div class="kv" style="margin-bottom:14px"><div><b>${inM}</b><span>Tage im ${MON[+ym.slice(5)-1]}</span></div><div><b>${daysSoFar?pct(inM/daysSoFar):'–'}</b><span>der Tage bisher</span></div><div><b>${run}</b><span>Tage am Stück</span></div><div><b>${minM>=60?n1(minM/60).replace(',0','')+' Std':minM+' Min'}</b><span>Lesezeit im ${MON[+ym.slice(5)-1]}</span></div></div>
- <div class="card" style="--c:var(--read);max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(ym)}</h2>${mnav('read',ym)}</div>${calendar(ym,set,'read')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag trägt 15 Minuten ein. Tipp auf einen abgehakten Tag: Lesezeit ändern (30, 45, 60 Min …) oder entfernen. Je 15 Minuten gibt es einen Punkt.</p></div>`;
+ <div class="card" style="--c:var(--read);max-width:560px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(ym)}</h2>${mnav('read',ym)}</div>${calendar(ym,set,'read')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag trägt 15 Minuten ein. Tipp auf einen abgehakten Tag: Lesezeit ändern (30, 45, 60 Min …) oder entfernen. Je 15 Minuten gibt es einen Punkt.</p></div>
+ ${shelf()}`;
+}
+function shelf(){
+ const b=list('book'),cur=b.filter(x=>x.status!=='done').sort((a,c)=>c.u-a.u),y=String(bookYear);
+ const done=b.filter(x=>x.status==='done'&&(x.date||'').slice(0,4)===y).sort((a,c)=>a.date<c.date?1:-1);
+ const comics=done.filter(x=>x.kind==='comic').length,books=done.length-comics;
+ const row=x=>`<div class="li" data-book="${x.id}" role="button" tabindex="0" style="cursor:pointer"><span class="ic" style="flex:none;width:34px;height:44px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--read) ${x.status==='done'?'85%':'25%'},transparent);color:#fff;font-weight:700;font-size:13px">${x.kind==='comic'?'C':'B'}</span><div class="d"><b>${esc(x.title)}</b><span>${esc(x.author||'')}${x.author?' · ':''}${x.status==='done'?'fertig '+fmtD(x.date):'angefangen '+fmtD(x.start||x.date)}</span></div>${x.stars?`<div class="a" style="color:var(--read)">${'★'.repeat(x.stars)}</div>`:''}</div>`;
+ return `<div class="sec" style="display:flex;justify-content:space-between;align-items:center"><span>Bücherregal</span></div>
+ <div class="kv4" style="margin-bottom:12px"><div style="--c:var(--read)"><b>${done.length}</b><span>Gelesen ${y}</span></div><div class="r"><b>${books} · ${comics}</b><span>Bücher · Comics</span></div></div>
+ <div style="display:flex;justify-content:flex-end;margin:-4px 0 8px"><div class="mnav"><button data-by="-1" aria-label="Vorjahr">${ic('left')}</button><button data-by="1" aria-label="Nächstes Jahr" ${bookYear>=+today().slice(0,4)?'disabled style="opacity:.35"':''}>${ic('right')}</button></div></div>
+ ${cur.length?`<div class="sec">Lese ich gerade</div><div class="list">${cur.map(row).join('')}</div>`:''}
+ <div class="sec">Fertig gelesen ${y}</div><div class="list">${done.map(row).join('')||'<div class="li mute small">Noch nichts in diesem Jahr.</div>'}</div>
+ <button class="btn ghost full" data-act="book">${ic('plus')}Buch oder Comic hinzufügen</button>`;
+}
+function sBook(id){
+ const x=id?S.entries[id]:null;let kind=x?.kind||'book',status=x?.status||'reading',stars=x?.stars||0;
+ const ch=(g,v,c,l)=>`<button type="button" data-g="${g}" data-v="${v}" class="${String(v)===String(c)?'on':''}">${l}</button>`;
+ sheet(sheetHead(x?'Bearbeiten':'Buch oder Comic')+`<form id="frm" style="--c:var(--read)">
+ <label class="f"><span>Titel</span><input name="title" value="${esc(x?.title||'')}" required ${x?'':'autofocus'} autocomplete="off"></label>
+ <label class="f"><span>Autor (optional)</span><input name="author" value="${esc(x?.author||'')}" autocomplete="off"></label>
+ <div class="f"><span>Art</span><div class="chips">${ch('kind','book',kind,'Buch')}${ch('kind','comic',kind,'Comic')}</div></div>
+ <div class="f"><span>Status</span><div class="chips">${ch('status','reading',status,'Lese ich gerade')}${ch('status','done',status,'Fertig gelesen')}</div></div>
+ <div id="dn"><label class="f"><span>Fertig am</span><input type="date" name="date" value="${x?.status==='done'?x.date:today()}" max="${today()}"></label>
+ <div class="f"><span>Bewertung (optional)</span><div class="chips">${[1,2,3,4,5].map(n=>ch('stars',n,stars,'★'.repeat(n))).join('')}</div></div></div>
+ <button class="btn full" style="--c:var(--read)">Speichern</button>${editBtns(id)}</form>`,s=>{
+  const upd=()=>{s.querySelector('#dn').hidden=status!=='done'};upd();
+  s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,v=b.dataset.v;if(g==='kind')kind=v;if(g==='status')status=v;if(g==='stars')stars=stars===+v?0:+v;
+   s.querySelectorAll(`[data-g="${g}"]`).forEach(z=>z.classList.toggle('on',g==='stars'?+z.dataset.v===stars:z===b));upd()});
+  s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),wasDone=x?.status==='done';
+   const done=status==='done',bb=stats();
+   put({...(x||{}),t:'book',title:fd.get('title').trim(),author:fd.get('author').trim(),kind,status,stars:done&&stars?stars:undefined,start:x?.start||today(),date:done?(fd.get('date')||today()):(x?.start||today())});
+   close();toast(done&&!wasDone?'📚 Glückwunsch, fertig gelesen!':'Gespeichert');celebrate(bb)}});
 }
 
 function vSet(){
@@ -657,7 +692,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.7</p>`;
+ <p class="small mute">Tracking · Version 0.8</p>`;
 }
 
 function trashItems(){
@@ -796,14 +831,14 @@ function toggleDay(t,d){
  else{const b=stats();put({t,date:d});toast(t==='read'?`15 Min eingetragen · +${S.settings.ptsRead} Punkt${S.settings.ptsRead===1?'':'e'} · Länger? Nochmal tippen`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}
 }
 function act(a){
- if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a==='reward')sReward();else if(a.startsWith('abo:'))sFixed(a.slice(4));
+ if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a==='reward')sReward();else if(a==='book')sBook();else if(a.startsWith('abo:'))sFixed(a.slice(4));
  else if(a==='gym'){if(dates('training').has(today()))toggleDay('training',today());else{const b=stats();put({t:'training',date:today()});const n=weeksBack(1)[0].n;toast(n>=S.settings.goal?`Stark! ${n}× diese Woche · +${S.settings.ptsGym} Punkte`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}}
  else if(a==='read')toggleDay('read',today());
 }
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-redeem],[data-rw],[data-toabo],[data-restore],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-book],[data-by],[data-redeem],[data-rw],[data-toabo],[data-restore],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
@@ -811,6 +846,8 @@ document.addEventListener('click',e=>{
  if(g.dataset.tog)return toggleDay(g.dataset.tog,g.dataset.day);
  if(g.dataset.fs){finShow=g.dataset.fs;return render()}
  if(g.dataset.fx)return sFixed(g.dataset.fx);
+ if(g.dataset.book)return sBook(g.dataset.book);
+ if(g.dataset.by){bookYear=Math.min(+today().slice(0,4),bookYear+ +g.dataset.by);return render()}
  if(g.dataset.redeem)return sRedeem(g.dataset.redeem);
  if(g.dataset.rw)return sReward(g.dataset.rw);
  if(g.dataset.toabo){close();return toAbo(g.dataset.toabo)}
