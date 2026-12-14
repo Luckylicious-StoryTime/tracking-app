@@ -174,7 +174,7 @@ nav .brand{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:40px;padding:0 14px;border-radius:99px;background:var(--soft);font-size:15px;font-weight:500}
 .chips button.on{background:var(--c,var(--ink));color:#fff}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
 .toast{position:fixed;left:50%;bottom:calc(var(--sab) + 84px);transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:14px;background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:14px;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
 .toast.open{display:flex}
 .toast button{color:var(--bg);font-weight:700;min-height:36px;padding:0 8px;text-decoration:underline}
@@ -448,18 +448,44 @@ function stats(){
 const bPts=b=>{const o=(S.settings.badgePts||{})[b.id];return o!=null?o:b.p};
 const rewards=()=>list('reward').sort((a,b)=>a.cost-b.cost);
 function nextReward(p){const l=rewards();return l.find(r=>r.cost<=p)||l.find(r=>r.cost>p)||null}
+function fq(v){const w=Math.floor(v+1e-9),r=Math.round((v-w)*4);const f=['','¼','½','¾'][r];return w?`${w}${f}`:(f||'0')}
+function games(){
+ const st=S.settings,x=stats(),a=[
+  {k:'gym',e:'🏋️',n:'Training',unit:['Training','Trainings'],c:'var(--gym)',have:x.gym,step:st.gTrain??5},
+  {k:'read',e:'📖',n:'Lesen',unit:['Lesetag','Lesetage'],c:'var(--read)',have:x.read,step:st.gRead??20},
+  {k:'study',e:'🎓',n:'Studium',unit:['Lerntag','Lerntage'],c:'var(--study)',have:x.studyDays,step:st.gStudy??10}];
+ a.forEach(z=>{z.q=z.step>0?Math.floor(z.have/z.step):0;z.cur=z.step>0?z.have%z.step:0;z.left=z.step-z.cur});
+ const earned=a.reduce((s2,z)=>s2+z.q,0)/4,used=list('gredeem').reduce((s2,e)=>s2+(e.amt||1),0);
+ const next=a.filter(z=>z.step>0).sort((p,q)=>p.left-q.left)[0];
+ return {a,earned,used,bal:earned-used,next};
+}
+function sGame(){
+ const G=games();let amt=G.bal>=1?1:.5;
+ sheet(sheetHead('Spiel einlösen')+`<form id="frm" style="--c:var(--rw)"><p class="mute" style="margin-top:0">Du hast ${fq(G.bal)} Guthaben.</p>
+ <label class="f"><span>Welches Spiel? (optional)</span><input name="name" placeholder="z. B. Neues Spiel" autocomplete="off"></label>
+ <div class="f"><span>Was kostet es?</span><div class="chips" id="ga"><button type="button" data-a=".5" class="${amt===.5?'on':''}">bis 40 € · ½ Guthaben</button><button type="button" data-a="1" class="${amt===1?'on':''}" ${G.bal<1?'disabled style="opacity:.4"':''}>bis 70 € · 1 Guthaben</button></div></div>
+ <div class="stack"><button class="btn full" style="--c:var(--rw)">Einlösen 🎮</button><button type="button" class="btn ghost full" id="gx">Einlösen und als Ausgabe eintragen</button></div></form>`,s2=>{
+  const ga=s2.querySelector('#ga');ga.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;amt=+b.dataset.a;ga.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b))};
+  const go=withExp=>{if(amt>G.bal+1e-9)return toast('Nicht genug Guthaben');const n=s2.querySelector('[name=name]').value.trim()||'Spiel';put({t:'gredeem',name:n,amt,date:today()});close();
+   if(withExp)sExpense(null,{note:n,cat:'freizeit'});else toast(`🎮 Viel Spaß mit: ${n}`)};
+  s2.querySelector('#frm').onsubmit=e=>{e.preventDefault();go(false)};s2.querySelector('#gx').onclick=()=>go(true)});
+}
 function rewardTile(){
  const x=stats();
  return `<a href="#belohnungen" class="hero" style="--c:var(--rw);display:block;color:#fff;text-decoration:none;background:linear-gradient(135deg,#6d3fd6,#9b59d0)">
   <div class="small" style="opacity:.9;font-weight:600">Freizeitkonto</div>
   <div class="big">${eur0.format(x.points)}</div>
-  <div class="small" style="opacity:.9;margin-top:6px">angesammelt · Tipp für Wunschliste und Abzeichen</div></a>`;
+  ${(()=>{const G=games();return `<div style="display:flex;align-items:center;gap:10px;margin-top:10px;background:rgba(255,255,255,.18);border-radius:12px;padding:8px 12px"><span style="font-size:22px">🎮</span><div style="flex:1"><b style="font-size:17px">${fq(G.bal)} ${G.bal===1?'Spiel':'Spiele'}</b><div class="small" style="opacity:.9">${G.next?`Nächstes ¼ in ${G.next.left} ${G.next.unit[G.next.left===1?0:1]}`:''}</div></div></div>`})()}</a>`;
 }
 function vRewards(){
  const x=stats(),l=rewards(),st=S.settings;
  return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><h1>Belohnungen</h1></div></div>
  <div class="hero" style="background:linear-gradient(135deg,#6d3fd6,#9b59d0)"><div class="small" style="opacity:.9;font-weight:600">Deine Punkte · 1 Punkt = 1 €</div><div class="big">${x.points}</div>
   <div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsGym}</b>pro Training</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsRead}</b>pro Lesetag</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsStudy??3}</b>pro Studiumeinheit</div></div></div>
+ ${(()=>{const G=games(),h=list('gredeem').sort((p,q)=>p.date<q.date?1:-1).slice(0,5);return `<div class="sec">🎮 Spiele-Guthaben</div>
+ <div class="card" style="--c:var(--rw)"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font:700 34px 'Inter Tight',sans-serif">${fq(G.bal)} <span style="font-size:18px;font-weight:600">${G.bal===1?'Spiel':'Spiele'}</span></div><div class="small mute">1 Guthaben = Spiel bis 70 €, ½ = bis 40 €</div></div>${G.bal>=.5?`<button class="btn" style="--c:var(--rw);white-space:nowrap" data-act="game">Einlösen</button>`:''}</div></div>
+ <div class="list">${G.a.map(z=>`<div class="li"><span style="font-size:22px;flex:none">${z.e}</span><div style="flex:1;min-width:0"><b>${z.n} · alle ${z.step} ${z.unit[1]} ¼ Spiel</b><div class="small mute">${z.cur} von ${z.step} · noch ${z.left} ${z.unit[z.left===1?0:1]}</div><div style="height:8px;border-radius:9px;background:var(--soft);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;border-radius:9px;background:${z.c};width:${(z.cur/z.step*100).toFixed(0)}%"></i></div></div></div>`).join('')}</div>
+ ${h.length?`<div class="list">${h.map(e=>`<div class="li"><div class="d"><b>🎮 ${esc(e.name)}</b><span>${fmtDay(e.date)}</span></div><div class="a">−${fq(e.amt)}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`).join('')}</div>`:''}`})()}
  <div class="sec">Wunschliste</div>
  ${l.map(r=>{const can=x.points>=r.cost;return `<div class="card" style="--c:var(--rw)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b data-rw="${r.id}" role="button" tabindex="0" style="cursor:pointer;flex:1">${esc(r.name)}</b><span class="mute">${r.cost} Punkte</span></div>
   <div style="height:8px;border-radius:9px;background:var(--soft);margin:10px 0 6px;overflow:hidden"><i style="display:block;height:100%;border-radius:9px;background:var(--rw);width:${Math.min(100,x.points/r.cost*100).toFixed(0)}%"></i></div>
@@ -807,6 +833,7 @@ function vSet(){
   <label class="f"><span>Trainings pro Woche, die als geschafft zählen</span><select id="goal">${[1,2,3].map(n=>`<option ${n===st.goal?'selected':''}>${n}</option>`).join('')}</select></label>
   <div class="pair"><label class="f"><span>Punkte pro Training</span><input id="pg" inputmode="numeric" value="${st.ptsGym}"></label><label class="f"><span>Punkte pro Lesetag</span><input id="pr" inputmode="numeric" value="${st.ptsRead}"></label></div>
   <div class="pair"><label class="f"><span>Punkte pro Studiumeinheit (30 Min)</span><input id="ps" inputmode="numeric" value="${st.ptsStudy??3}"></label><label class="f"><span>Punkte pro Modul</span><input id="pm" inputmode="numeric" value="${st.ptsModule??25}"></label></div>
+  <div class="f"><span>Spiele-Guthaben: ¼ Spiel alle …</span></div><div class="pair" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label class="f"><span>Trainings</span><input id="gt" inputmode="numeric" value="${st.gTrain??5}"></label><label class="f"><span>Lesetage</span><input id="gr" inputmode="numeric" value="${st.gRead??20}"></label><label class="f"><span>Lerntage</span><input id="gs" inputmode="numeric" value="${st.gStudy??10}"></label></div>
   <button class="btn full" id="saveSet">Speichern</button></div>
  <div class="card"><h2>Daten</h2>
   ${syncCard()}
@@ -818,7 +845,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.18</p>`;
+ <p class="small mute">Tracking · Version 0.19</p>`;
 }
 
 function trashItems(){
@@ -958,7 +985,7 @@ function toggleDay(t,d){
  else{const b=stats();put({t,date:d});toast(t==='read'?`15 Min eingetragen · +${S.settings.ptsRead} Punkt${S.settings.ptsRead===1?'':'e'} · Länger? Nochmal tippen`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}
 }
 function act(a){
- if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a==='reward')sReward();else if(a==='book')sBook();else if(a.startsWith('abo:'))sFixed(a.slice(4));
+ if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a==='reward')sReward();else if(a==='game')sGame();else if(a==='book')sBook();else if(a.startsWith('abo:'))sFixed(a.slice(4));
  else if(a==='gym'){if(dates('training').has(today()))toggleDay('training',today());else{const b=stats();put({t:'training',date:today()});const n=weeksBack(1)[0].n;toast(n>=S.settings.goal?`Stark! ${n}× diese Woche · +${S.settings.ptsGym} Punkte`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}}
  else if(a==='read')toggleDay('read',today());
  else if(a==='study')toggleDay('study',today());
@@ -988,7 +1015,7 @@ document.addEventListener('click',e=>{
  if(g.dataset.delsheet){close();const x=S.entries[g.dataset.delsheet];return remove(g.dataset.delsheet,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.hasAttribute('data-close'))return close();
  if(g.dataset.confirm)return sConfirm(g.dataset.confirm);
- if(g.id==='saveSet'){const w=toNum($('#warn').value);S.settings.people=[$('#p0').value.trim()||'Ich',$('#p1').value.trim()||'Partnerin'];if(w>0)S.settings.warn=w;S.settings.goal=+$('#goal').value;{const a=Math.round(toNum($('#pg').value)),b=Math.round(toNum($('#pr').value));if(a>=0)S.settings.ptsGym=a;if(b>=0)S.settings.ptsRead=b;const c2=Math.round(toNum($('#ps').value)),d2=Math.round(toNum($('#pm').value));if(c2>=0)S.settings.ptsStudy=c2;if(d2>=0)S.settings.ptsModule=d2}S.settings.u=Date.now();save();render();return toast('Gespeichert')}
+ if(g.id==='saveSet'){const w=toNum($('#warn').value);S.settings.people=[$('#p0').value.trim()||'Ich',$('#p1').value.trim()||'Partnerin'];if(w>0)S.settings.warn=w;S.settings.goal=+$('#goal').value;{const a=Math.round(toNum($('#pg').value)),b=Math.round(toNum($('#pr').value));if(a>=0)S.settings.ptsGym=a;if(b>=0)S.settings.ptsRead=b;const c2=Math.round(toNum($('#ps').value)),d2=Math.round(toNum($('#pm').value));if(c2>=0)S.settings.ptsStudy=c2;if(d2>=0)S.settings.ptsModule=d2;[['gt','gTrain'],['gr','gRead'],['gs','gStudy']].forEach(([i,k])=>{const v=Math.round(toNum($('#'+i).value));if(v>0)S.settings[k]=v})}S.settings.u=Date.now();save();render();return toast('Gespeichert')}
  if(g.id==='exp'){const txt=JSON.stringify(S);navigator.clipboard.writeText(txt).then(()=>toast('Sicherung kopiert')).catch(()=>{sheet(sheetHead('Sicherung')+`<p class="small mute">Alles markieren und kopieren:</p><textarea readonly>${esc(txt)}</textarea>`)});return}
  if(g.id==='dl'){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=`tracking-sicherung-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast('Sicherung gespeichert')}catch(err){toast('Herunterladen geht hier nicht, nutze Kopieren')}return}
 });
