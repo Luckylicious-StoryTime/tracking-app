@@ -425,6 +425,13 @@ function aboTag(x){const {f,d}=x;
  if(d.ends)return `<div><em class="tag grey">Endet am ${fmtD(d.end)} · keine Kündigung nötig</em></div>`;
  if(d.days<=30)return `<div><em class="tag warn">Kündigen bis ${fmtD(d.dl)}</em></div>`;
  return `<div><em class="tag grey">Läuft bis ${fmtD(d.end)} · Frist ${f.notice||1} Mon.</em></div>`}
+function toAbo(id){
+ const x=S.entries[id];if(!x||x.del)return;
+ const nid=uid();S.fixed[nid]={id:nid,name:x.note||'Abo',amount:x.amount,cat:'abos',payer:0,bill:'m',term:'monthly',from:ymOf(x.date),u:Date.now()};
+ x.del=true;x.u=Date.now();save();render();
+ toast(`${S.fixed[nid].name} ist jetzt ein Abo`,'Rückgängig',()=>{S.fixed[nid].del=true;S.fixed[nid].u=Date.now();x.del=false;x.u=Date.now();save();render()});
+ return nid;
+}
 function vAbos(){
  const A=abos(ymOf(today())),P=S.settings.people;
  const soon=A.l.filter(x=>x.d&&x.d.dl&&x.d.days<=30).sort((a,b)=>a.d.days-b.d.days);
@@ -434,6 +441,9 @@ function vAbos(){
  ${soon.map(x=>`<div class="alert"><b style="color:var(--warn)">Bald kündigen?</b><br>${esc(x.f.name)}: Kündigung bis <b>${fmtD(x.d.dl)}</b> (${x.d.days===0?'heute':'noch '+x.d.days+' Tage'}), sonst ${x.f.renew===1?'1 Monat':(x.f.renew||12)+' Monate'} weiter.</div>`).join('')}
  <div class="list">${l.map(x=>`<div class="li" data-fx="${x.f.id}" role="button" tabindex="0" style="cursor:pointer"><div class="d"><b>${esc(x.f.name)}</b><span>${x.f.bill==='y'?eur.format(x.f.yearAmt||x.f.amount*12)+' jährlich':'monatlich'} · ${esc(P[x.f.payer||0])}</span>${aboTag(x)}</div><div class="a">${eur.format(x.f.amount)}</div></div>`).join('')||'<div class="li mute">Noch keine Abos. Alles, was du unter Fixkosten mit der Kategorie Abos anlegst, erscheint hier.</div>'}</div>
  <button class="btn ghost full" data-act="abo">${ic('plus')}Abo hinzufügen</button>
+ ${(()=>{const m=ymOf(today()),pm=addMonths(m,-1),ex=list('expense').filter(e=>e.cat==='abos'&&ymOf(e.date)>=pm).sort((a,b)=>a.date<b.date?1:-1);
+  return ex.length?`<div class="card" style="margin-top:14px"><h2>Als Ausgabe eingetragen</h2><p class="small mute" style="margin-top:-6px">Diese Ausgaben haben die Kategorie Abos. „Übernehmen“ macht daraus ein Abo und entfernt die Ausgabe, damit nichts doppelt zählt.</p>
+  <div class="list" style="background:var(--bg);margin:0">${ex.map(e=>`<div class="li"><div class="d"><b>${esc(e.note||'Abo')}</b><span>${fmtDay(e.date)} · ${eur.format(e.amount)}</span></div><button class="btn" style="--c:var(--abo);min-height:40px;padding:0 14px;font-size:14px" data-toabo="${e.id}">Übernehmen</button></div>`).join('')}</div></div>`:''})()}
  <p class="small mute">Abos sind Fixkosten mit der Kategorie „Abos“. Sie stehen auch unter Fixkosten und werden jeden Monat vom Budget abgezogen. Jährliche Abos zählen mit einem Zwölftel pro Monat.</p>`;
 }
 function fixedView(F){
@@ -566,7 +576,7 @@ function sExpense(id){
  <label class="f"><span>Betrag in Euro</span><input class="amount" name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off" value="${fmtAmt(old?.amount)}" ${old?'':'autofocus'} required></label>
  <div class="f"><span>Kategorie</span><div class="chips" id="cats">${cats.map(c=>`<button type="button" data-c="${c}" class="${c===sel?'on':''}">${cat(c).name}</button>`).join('')}</div></div>
  <label class="f"><span>Notiz (optional)</span><input name="note" placeholder="z. B. Rewe" autocomplete="off" value="${esc(old?.note||'')}"></label>
- ${dateField(old?.date)}<button class="btn full" style="--c:var(--fin)">Speichern</button>${editBtns(id)}</form>`,s=>{
+ ${dateField(old?.date)}<button class="btn full" style="--c:var(--fin)">Speichern</button>${old&&old.cat==='abos'?`<button type="button" class="btn full" style="--c:var(--abo);margin-top:10px" data-toabo="${id}">Als Abo übernehmen</button>`:''}${editBtns(id)}</form>`,s=>{
   s.querySelector('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;sel=b.dataset.c;s.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b))};
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=toNum(f.get('amount'));if(!(a>0))return bad(e.target.amount);
    put({...(old||{}),t:'expense',amount:a,cat:sel,note:f.get('note').trim(),date:f.get('date')||today()});close();toast(`${eur.format(a)} ${cat(sel).name} gespeichert`)}});
@@ -670,7 +680,7 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-restore],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-toabo],[data-restore],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
@@ -678,6 +688,7 @@ document.addEventListener('click',e=>{
  if(g.dataset.tog)return toggleDay(g.dataset.tog,g.dataset.day);
  if(g.dataset.fs){finShow=g.dataset.fs;return render()}
  if(g.dataset.fx)return sFixed(g.dataset.fx);
+ if(g.dataset.toabo){close();return toAbo(g.dataset.toabo)}
  if(g.dataset.restore){const [k,id]=[g.dataset.restore.slice(0,1),g.dataset.restore.slice(2)];if(k==='e'){const x=S.entries[id];if(x){x.del=false;x.u=Date.now();save();render()}}else restoreFx(id);return toast('Wiederhergestellt')}
  if(g.dataset.edit){const x=S.entries[g.dataset.edit];if(!x)return;return x.t==='income'?sIncome(x.id):sExpense(x.id)}
  if(g.dataset.delsheet){close();const x=S.entries[g.dataset.delsheet];return remove(g.dataset.delsheet,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
