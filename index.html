@@ -169,6 +169,8 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn"></button></div>
 <script>
 {
+/* ---------- Abgleich-Zugang (Supabase, öffentlicher Schlüssel) ---------- */
+const CFG={url:'',key:''};
 /* ---------- Grundlagen ---------- */
 const KEY='tracking-v1';
 const $=s=>document.querySelector(s);
@@ -449,7 +451,7 @@ function vSet(){
   <label class="f"><span>Trainings pro Woche, die als geschafft zählen</span><select id="goal">${[1,2,3].map(n=>`<option ${n===st.goal?'selected':''}>${n}</option>`).join('')}</select></label>
   <button class="btn full" id="saveSet">Speichern</button></div>
  <div class="card"><h2>Daten</h2>
-  <p class="small mute" style="margin-top:0">Deine Daten liegen auf diesem Gerät. Der Abgleich mit dem iPad wird eingerichtet, sobald die App online ist.</p>
+  ${syncCard()}
   <div class="stack">
   ${S.demo?'<button class="btn danger full" data-confirm="demo">Beispieldaten löschen und neu starten</button>':''}
   <button class="btn ghost full" id="exp">Daten als Text kopieren (Sicherung)</button>
@@ -559,7 +561,7 @@ document.addEventListener('click',e=>{
  if(g.dataset.fx)return sFixed(g.dataset.fx);
  if(g.hasAttribute('data-close'))return close();
  if(g.dataset.confirm)return sConfirm(g.dataset.confirm);
- if(g.id==='saveSet'){const w=toNum($('#warn').value);S.settings.people=[$('#p0').value.trim()||'Ich',$('#p1').value.trim()||'Partnerin'];if(w>0)S.settings.warn=w;S.settings.goal=+$('#goal').value;save();render();return toast('Gespeichert')}
+ if(g.id==='saveSet'){const w=toNum($('#warn').value);S.settings.people=[$('#p0').value.trim()||'Ich',$('#p1').value.trim()||'Partnerin'];if(w>0)S.settings.warn=w;S.settings.goal=+$('#goal').value;S.settings.u=Date.now();save();render();return toast('Gespeichert')}
  if(g.id==='exp'){const txt=JSON.stringify(S);navigator.clipboard.writeText(txt).then(()=>toast('Sicherung kopiert')).catch(()=>{sheet(sheetHead('Sicherung')+`<p class="small mute">Alles markieren und kopieren:</p><textarea readonly>${esc(txt)}</textarea>`)});return}
  if(g.id==='dl'){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=`tracking-sicherung-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast('Sicherung gespeichert')}catch(err){toast('Herunterladen geht hier nicht, nutze Kopieren')}return}
 });
@@ -571,6 +573,65 @@ $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 window.addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+
+/* ---------- Abgleich iPhone/iPad ---------- */
+const SY={sb:null,user:null,busy:false,last:+localStorage.getItem(KEY+'-last')||0,err:''};
+function syncCard(){
+ if(!CFG.url)return '<p class="small mute" style="margin-top:0">Deine Daten liegen auf diesem Gerät. Der Abgleich mit dem iPad wird gerade eingerichtet.</p>';
+ if(!SY.user)return `<form id="login" class="stack" style="margin-bottom:14px"><p class="small mute" style="margin:0">Melde dich an, damit iPhone und iPad dieselben Daten haben.</p>
+  <label class="f" style="margin:0"><span>E-Mail</span><input name="em" type="email" autocomplete="username" required></label>
+  <label class="f" style="margin:0"><span>Passwort</span><input name="pw" type="password" autocomplete="current-password" required></label>
+  ${SY.err?`<p class="small" style="color:var(--bad);margin:0">${esc(SY.err)}</p>`:''}<button class="btn full">Anmelden</button></form>`;
+ const t=SY.last?new Date(SY.last).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'noch nie';
+ return `<p class="small mute" style="margin-top:0">Abgleich aktiv für ${esc(SY.user.email)}. Zuletzt: ${t}${SY.err?` · <span style="color:var(--bad)">${esc(SY.err)}</span>`:''}</p>
+  <div class="stack" style="margin-bottom:10px"><button class="btn full" id="syncNow">Jetzt abgleichen</button><button class="btn ghost full" id="logout">Abmelden</button></div>`;
+}
+function loadLib(){return window.supabase?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+async function syncInit(){
+ if(!CFG.url)return;
+ try{await loadLib();SY.sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+  const {data}=await SY.sb.auth.getSession();SY.user=data.session?.user||null;
+  if(SY.user)syncNow();if(view==='einstellungen')render();
+ }catch(e){SY.err='Offline'}
+}
+async function syncNow(){
+ if(!SY.sb||!SY.user||SY.busy||!navigator.onLine)return;SY.busy=true;
+ try{
+  const since=SY.last-3*864e5;
+  const {data,error}=await SY.sb.from('items').select('id,data,u').gt('u',SY.last?since:0).limit(100000);if(error)throw error;
+  let changed=false;
+  for(const r of data){const [k,id]=[r.id.slice(0,1),r.id.slice(2)];
+   if(k==='e'){const l=S.entries[id];if(!l||l.u<r.u){S.entries[id]=r.data;changed=true}}
+   else if(k==='f'){const l=S.fixed[id];if(!l||l.u<r.u){S.fixed[id]=r.data;changed=true}}
+   else if(k==='s'){if((S.settings.u||0)<r.u){S.settings=r.data;changed=true}}}
+  const rows=[...Object.values(S.entries).filter(e=>e.u>since).map(e=>({id:'e:'+e.id,data:e,u:e.u})),
+   ...Object.values(S.fixed).filter(f=>f.u>since).map(f=>({id:'f:'+f.id,data:f,u:f.u})),
+   ...((S.settings.u||0)>since?[{id:'s:settings',data:S.settings,u:S.settings.u}]:[])];
+  const remote=new Map(data.map(r=>[r.id,r.u]));
+  const push=rows.filter(r=>!(remote.get(r.id)>=r.u));
+  for(let i=0;i<push.length;i+=500){const {error:e2}=await SY.sb.from('items').upsert(push.slice(i,i+500));if(e2)throw e2}
+  SY.last=Date.now();SY.err='';try{localStorage.setItem(KEY+'-last',SY.last);localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(changed||view==='einstellungen')render();
+ }catch(e){SY.err='Abgleich fehlgeschlagen, neuer Versuch gleich'}
+ SY.busy=false;
+}
+let syT;syncHook=()=>{clearTimeout(syT);syT=setTimeout(syncNow,1500)};
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='login')return;e.preventDefault();const f=new FormData(e.target);
+ const {data,error}=await SY.sb.auth.signInWithPassword({email:f.get('em').trim(),password:f.get('pw')});
+ if(error){SY.err='Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.';return render()}
+ SY.user=data.user;SY.err='';
+ if(S.demo){const keep=S.settings;S=blank();S.settings=keep;}
+ SY.last=0;save();await syncNow();render();toast('Angemeldet, Daten abgeglichen');
+});
+document.addEventListener('click',async e=>{
+ if(e.target.closest('#syncNow')){await syncNow();toast(SY.err||'Abgeglichen')}
+ if(e.target.closest('#logout')){await SY.sb.auth.signOut();SY.user=null;render()}
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+window.addEventListener('online',syncNow);
+setInterval(syncNow,60000);
+syncInit();
 
 route();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.endsWith('claudeusercontent.com')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
