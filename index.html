@@ -19,7 +19,7 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f4f8,#0d0e13);--card:light-dark(#fff,#191b23);--ink:light-dark(#14161c,#f1f2f6);--mute:light-dark(#686d7d,#979cab);--line:light-dark(#e3e5ed,#2a2d39);--soft:light-dark(#eceef4,#22252f);
---fin:#4b56d2;--abo:#e0569a;--rw:#8a4fd8;--body:#1f8fd1;--gym:#1fa463;--read:#e8930c;--warn:#f26a1b;--bad:#e0464b;
+--fin:#4b56d2;--abo:#e0569a;--rw:#8a4fd8;--body:#1f8fd1;--gym:#1fa463;--read:#e8930c;--study:#c8457f;--warn:#f26a1b;--bad:#e0464b;
 --r:22px;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -54,6 +54,9 @@ nav .brand{display:none}
 .card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:14px}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:1000px){.grid.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1299px){.grid.tiles .tile.wide{grid-column:1/-1;min-height:140px}.tile.wide .dots{grid-template-columns:repeat(14,12px);gap:6px}}
+@media(min-width:1300px){.grid.tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.cal button.part{background:color-mix(in srgb,var(--c) 30%,var(--soft))}
 .tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:172px;border-radius:var(--r);padding:16px;color:#fff;background:var(--c);text-align:left;text-decoration:none;overflow:hidden;transition:transform .15s}
 .tile:active{transform:scale(.98)}
 .tile .lab{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;opacity:.92}
@@ -217,7 +220,7 @@ const toNum=v=>{v=String(v).trim().replace(/\s|€/g,'');if(v.includes(','))v=v.
 const fmtDay=s=>{const t=today();if(s===t)return 'Heute';if(s===addDays(t,-1))return 'Gestern';const d=parse(s);return `${WD[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`};
 const sum=a=>a.reduce((s,e)=>s+(+e.amount||0),0);
 
-const ICONS={
+const ICONS={cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
 home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>',
 wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.2"/>',
 scale:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 9a5 5 0 0 1 8 0"/><path d="m12 9-1.2 2.5"/>',
@@ -247,13 +250,15 @@ const AREAS=[
 {id:'koerper',name:'Körper',icon:'scale',c:'var(--body)'},
 {id:'training',name:'Training',icon:'gym',c:'var(--gym)'},
 {id:'lesen',name:'Lesen',icon:'book',c:'var(--read)'},
+{id:'studium',name:'Studium',icon:'cap',c:'var(--study)'},
 {id:'einstellungen',name:'Mehr',icon:'gear',c:'var(--ink)'}];
 
 /* ---------- Daten ---------- */
-const blank=()=>({v:1,entries:{},fixed:{},settings:{warn:80,people:['Piotr','Daniela'],goal:1,ptsGym:3,ptsRead:1}});
+const blank=()=>({v:1,entries:{},fixed:{},settings:{warn:80,people:['Piotr','Daniela'],goal:1,ptsGym:3,ptsRead:1,ptsStudy:1,ptsModule:25}});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v)return s}catch(e){}return null}
 let S=load()||seed();
 if(S.settings.ptsGym==null){S.settings.ptsGym=3;S.settings.ptsRead=1}
+if(S.settings.ptsStudy==null){S.settings.ptsStudy=1;S.settings.ptsModule=25}
 if(S.settings.people[1]==='Ehefrau'){S.settings.people[1]='Daniela';S.settings.u=Date.now()}
 let syncHook=null;
 function save(){S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} if(syncHook)syncHook()}
@@ -273,6 +278,7 @@ function seed(){
   if(parse(d).getDay()===0)add({t:'waist',date:d,value:+(92-i*.045+rnd()*.6).toFixed(1)});
   const wd=parse(d).getDay(); if((wd===2&&rnd()<.75)||(wd===5&&rnd()<.45)||(wd===6&&rnd()<.2))add({t:'training',date:d});
   if(rnd()<.62&&d!==t)add({t:'read',date:d});
+  if(i>45&&rnd()<.7&&d!==t)add({t:'study',date:d,min:[20,30,30,45,60,90][Math.floor(rnd()*6)]});
  }
  const ex=[['lebensmittel',[18,95]],['essen',[12,48]],['mobil',[20,70]],['freizeit',[10,60]],['kleidung',[25,90]],['gesund',[6,30]],['sonst',[5,40]]];
  for(let m=-2;m<=0;m++){const ym=addMonths(ymOf(t),m);
@@ -284,6 +290,7 @@ function seed(){
    for(let k=0;k<n;k++){const [c,[a,b]]=ex[rnd()<.45?0:Math.floor(rnd()*ex.length)];add({t:'expense',date:`${ym}-${pad(d)}`,amount:+(a+rnd()*(b-a)).toFixed(2),cat:c})}}
  }
  add({t:'reward',name:'Neuer Comic',cost:25,date:t});
+ add({t:'module',name:'Statistik',prog:50,status:'active',date:t});add({t:'module',name:'Bachelorarbeit',prog:25,status:'active',date:t});add({t:'module',name:'Rechnungswesen',prog:100,status:'done',date:addDays(t,-20)});
  add({t:'book',title:'Der Hobbit',author:'J. R. R. Tolkien',kind:'book',status:'done',stars:5,start:addDays(t,-60),date:addDays(t,-31)});add({t:'book',title:'Asterix bei den Briten',kind:'comic',status:'done',stars:4,start:addDays(t,-20),date:addDays(t,-18)});add({t:'book',title:'Atomic Habits',author:'James Clear',kind:'book',status:'reading',start:addDays(t,-9),date:addDays(t,-9)});add({t:'reward',name:'Essen gehen mit Daniela',cost:90,date:t});
  const from=addMonths(ymOf(t),-2);
  [['Miete',1050,'wohnen'],['Strom',89,'wohnen'],['Versicherungen',134,'sonst'],['Handyverträge',32,'abos'],['Streaming',19.99,'abos'],['Fitnessstudio',29.9,'gesund']]
@@ -345,7 +352,7 @@ function donut(parts){
 }
 
 /* ---------- Ansichten ---------- */
-let expCat=null,bookYear=+today().slice(0,4),view='home',finYM=ymOf(today()),readYM=ymOf(today()),gymYM=ymOf(today()),finShow='list';
+let studyYM=ymOf(today()),expCat=null,bookYear=+today().slice(0,4),view='home',finYM=ymOf(today()),readYM=ymOf(today()),gymYM=ymOf(today()),finShow='list';
 const demoBar=()=>S.demo?`<div class="demo"><span>Das sind Beispieldaten zum Ausprobieren.</span><a href="#einstellungen">Löschen</a></div>`:'';
 function head(title,sub,right=''){return `<div class="top"><div><h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${right}</div>`}
 function mnav(which,ym){return `<div class="mnav"><button data-m="${which}" data-d="-1" aria-label="Vormonat">${ic('left')}</button><button data-m="${which}" data-d="1" aria-label="Nächster Monat" ${ym>=ymOf(today())?'disabled style="opacity:.35"':''}>${ic('right')}</button></div>`}
@@ -353,7 +360,7 @@ function mnav(which,ym){return `<div class="mnav"><button data-m="${which}" data
 function vHome(){
  const t=today(),ym=ymOf(t),F=fin(ym),W=series('weight'),B=series('waist');
  const wk=weeksBack(8),thisW=wk[7].n,got=wk.slice(4).filter(w=>w.n>=S.settings.goal).length;
- const rd=dates('read'),readM=[...rd].filter(d=>ymOf(d)===ym).length;
+ const rd=dates('read'),readM=[...rd].filter(d=>ymOf(d)===ym).length,smh=studyMin(),stT=smh[t]||0,stM=Object.keys(smh).filter(d=>ymOf(d)===ym&&smh[d]>=30).length,modA=list('module').filter(m=>m.status!=='done');
  const warn=W.lastAvg&&W.lastAvg.y>S.settings.warn;
  const weighed=W.last&&W.last.date===t,readT=rd.has(t),gymT=dates('training').has(t);
  const lastWaist=B.last?dayNo(t)-B.last.x:99;
@@ -364,7 +371,8 @@ function vHome(){
   lastWaist>=6?{c:'var(--body)',i:'tape',b:'Bauchumfang messen',s:B.last?`Zuletzt vor ${lastWaist} Tagen`:'Noch kein Wert',done:false,act:'body'}:null,
   {c:'var(--gym)',i:'gym',b:'Training',s:gymT?'Heute erledigt':thisW>=S.settings.goal?`Woche geschafft (${thisW}×)`:'Diese Woche noch offen',done:gymT,act:'gym'},
   ...abos(ymOf(t)).l.filter(x=>x.d&&x.d.dl&&x.d.days<=30).map(x=>({c:'var(--warn)',i:'wallet',b:`${x.f.name} kündigen?`,s:`Frist bis ${fmtD(x.d.dl)} · noch ${x.d.days} Tage`,done:false,act:'abo:'+x.f.id})),
-  {c:'var(--read)',i:'book',b:'15 Minuten lesen',s:readT?`Heute ${readMin()[t]||15} Min · Tipp zum Ändern`:`${readM} Tage im ${MON[d.getMonth()]}`,done:readT,act:'read'}
+  {c:'var(--read)',i:'book',b:'15 Minuten lesen',s:readT?`Heute ${readMin()[t]||15} Min · Tipp zum Ändern`:`${readM} Tage im ${MON[d.getMonth()]}`,done:readT,act:'read'},
+  {c:'var(--study)',i:'cap',b:'30 Minuten Studium',s:stT?`Heute ${stT} Min · Tipp zum Ändern`:`${stM} Lerntage im ${MON[d.getMonth()]}`,done:stT>=30,act:'study'}
  ].filter(Boolean);
  return demoBar()+head(hello+', '+esc(S.settings.people[0]),`${WD[d.getDay()]==='So'?'Sonntag':fmtDay(t)==='Heute'?d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):''}`)+
  `<div class="grid tiles">
@@ -380,6 +388,9 @@ function vHome(){
  <a class="tile" href="#lesen" style="--c:var(--read)"><div class="lab">${ic('book')}Lesen im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${readM} ${readM===1?'Tag':'Tage'}</div><div class="note">Letzte 14 Tage</div></div>
   <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${rd.has(addDays(t,i-13))?'on':''}"></i>`).join('')}</div></a>
+ <a class="tile wide" href="#studium" style="--c:var(--study)"><div class="lab">${ic('cap')}Studium im ${MON[+ym.slice(5)-1]}</div>
+  <div><div class="big">${stM} ${stM===1?'Tag':'Tage'}</div><div class="note">${modA.length?modA.length+' Module offen':'Ab 30 Minuten zählt der Tag'}</div></div>
+  <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${(smh[addDays(t,i-13)]||0)>=30?'on':''}"></i>`).join('')}</div></a>
  </div>
  <div class="sec">Heute</div><div class="today">${todo.map(x=>`<button class="row ${x.done?'done':''}" style="--c:${x.c}" data-act="${x.act}"><span class="ic">${ic(x.i)}</span><span class="t"><b>${x.b}</b><span>${x.s}</span></span><span class="chk">${x.done?ic('check'):''}</span></button>`).join('')}</div>
  <div class="sec">Schnell eintragen</div>
@@ -409,12 +420,16 @@ const BADGES=[
  {id:'combo10',p:15,e:'🤝',n:'10× Training und Lesen am selben Tag',ok:x=>x.combo>=10},
  {id:'s20',p:20,e:'🐷',n:'Monat mit 20 % Sparrate',ok:x=>x.bestRate>=.2},{id:'s30',p:40,e:'💰',n:'Monat mit 30 % Sparrate',ok:x=>x.bestRate>=.3},
  {id:'wz30',p:10,e:'⚖️',n:'30 Tage gewogen',ok:x=>x.weighDays>=30},{id:'red5',p:10,e:'🛍️',n:'5 Belohnungen eingelöst',ok:x=>x.redeemed>=5},{id:'p1000',p:30,e:'💎',n:'1.000 Punkte gesammelt',ok:x=>x.earned>=1000},
+ {id:'su1',p:5,e:'✏️',n:'Erster Lerntag',ok:x=>x.studyDays>=1},{id:'su7',p:15,e:'🧠',n:'7 Lerntage am Stück',ok:x=>x.studyRun>=7},{id:'su30',p:30,e:'📝',n:'30 Lerntage',ok:x=>x.studyDays>=30},{id:'su10h',p:10,e:'⏱️',n:'10 Stunden gelernt',ok:x=>x.studyHours>=10},{id:'su50h',p:40,e:'⏳',n:'50 Stunden gelernt',ok:x=>x.studyHours>=50},{id:'su100h',p:60,e:'🎓',n:'100 Stunden gelernt',ok:x=>x.studyHours>=100},{id:'mo1',p:10,e:'✅',n:'Erstes Modul geschafft',ok:x=>x.modulesDone>=1},
  {id:'b1',p:5,e:'📘',n:'Erstes Buch beendet',ok:x=>x.booksDone>=1},{id:'b10',p:25,e:'📚',n:'10 Bücher oder Comics',ok:x=>x.booksDone>=10},{id:'b12y',p:40,e:'🗂️',n:'12 in einem Jahr',ok:x=>x.bestBookYear>=12},{id:'b25',p:60,e:'🏰',n:'25 Bücher oder Comics',ok:x=>x.booksDone>=25}];
 function stats(){
  const g=dates('training'),r=dates('read'),st=S.settings;
  const redeemed=list('redeem'),spent=redeemed.reduce((a,e)=>a+(e.cost||0),0);
  const rm=readMin(),readBlocks=[...r].reduce((a,d)=>a+Math.max(1,Math.floor((rm[d]||15)/15)),0);
- const base=g.size*st.ptsGym+readBlocks*st.ptsRead;
+ const sm=studyMin(),sDays=Object.keys(sm).filter(d=>sm[d]>=30).sort(),studyMins=Object.values(sm).reduce((a,v)=>a+v,0),studyBlocks=Object.values(sm).reduce((a,v)=>a+Math.floor(v/15),0);
+ let studyRun=0;{let r2=0,pv=null;sDays.forEach(d=>{r2=pv&&addDays(pv,1)===d?r2+1:1;studyRun=Math.max(studyRun,r2);pv=d})}
+ const modulesDone=list('module').filter(m=>m.status==='done').length;
+ const base=g.size*st.ptsGym+readBlocks*st.ptsRead+studyBlocks*(st.ptsStudy??1)+modulesDone*(st.ptsModule??25);
  const byM={};r.forEach(d=>byM[ymOf(d)]=(byM[ymOf(d)]||0)+1);
  const cur=ymOf(today()),perfect=Object.entries(byM).some(([m,n])=>m<cur&&n>=new Date(+m.slice(0,4),+m.slice(5),0).getDate());
  const weeks=new Set([...g].map(monday)),all=[...g,...r].sort();
@@ -425,7 +440,7 @@ function stats(){
  const ms=new Set(list('income').map(e=>ymOf(e.date)));let bestRate=0;ms.forEach(m=>{if(m<cur){const f=fin(m);if(f.rate!=null)bestRate=Math.max(bestRate,f.rate)}});
  const bd=list('book').filter(b=>b.status==='done'),by={};bd.forEach(b=>{const k=(b.date||'').slice(0,4);by[k]=(by[k]||0)+1});
  const wv=list('waist').map(e=>e.value).filter(v=>v>0),minWaist=wv.length?Math.min(...wv):999,kv=list('weight').map(e=>e.value).filter(v=>v>0),minWeight=kv.length?Math.min(...kv):999;
- const x={minWaist,minWeight,base,booksDone:bd.length,bestBookYear:Math.max(0,...Object.values(by)),readRun,bonusWeeks,weeks2,combo,weighDays,bestRate,gym:g.size,read:r.size,earned:base,spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
+ const x={studyDays:sDays.length,studyRun,studyHours:studyMins/60,modulesDone,minWaist,minWeight,base,booksDone:bd.length,bestBookYear:Math.max(0,...Object.values(by)),readRun,bonusWeeks,weeks2,combo,weighDays,bestRate,gym:g.size,read:r.size,earned:base,spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
  let bonus=0;for(let i=0;i<6;i++){const nb=BADGES.filter(b=>b.ok(x)).reduce((a,b)=>a+bPts(b),0);x.earned=base+nb;if(nb===bonus)break;bonus=nb}
  x.bonus=bonus;x.points=x.earned-spent;return x;
 }
@@ -444,7 +459,7 @@ function vRewards(){
  const x=stats(),l=rewards(),st=S.settings;
  return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><h1>Belohnungen</h1></div></div>
  <div class="hero" style="background:linear-gradient(135deg,#6d3fd6,#9b59d0)"><div class="small" style="opacity:.9;font-weight:600">Deine Punkte · 1 Punkt = 1 €</div><div class="big">${x.points}</div>
-  <div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsGym}</b>pro Training</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsRead}</b>pro Lesetag</div></div></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsGym}</b>pro Training</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsRead}</b>pro Lesetag</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsModule??25}</b>pro Modul</div></div></div>
  <div class="sec">Wunschliste</div>
  ${l.map(r=>{const can=x.points>=r.cost;return `<div class="card" style="--c:var(--rw)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b data-rw="${r.id}" role="button" tabindex="0" style="cursor:pointer;flex:1">${esc(r.name)}</b><span class="mute">${r.cost} Punkte</span></div>
   <div style="height:8px;border-radius:9px;background:var(--soft);margin:10px 0 6px;overflow:hidden"><i style="display:block;height:100%;border-radius:9px;background:var(--rw);width:${Math.min(100,x.points/r.cost*100).toFixed(0)}%"></i></div>
@@ -456,7 +471,7 @@ function vRewards(){
    return `<button data-badge="${b.id}" style="grid-column:span 2;border-radius:18px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;text-align:left;padding:10px 12px;min-height:82px;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--rw)':'background:var(--soft);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rw) 35%,transparent)'}"><div style="display:flex;width:100%;align-items:center;gap:8px"><span style="font-size:26px;${on?'':'filter:grayscale(1);opacity:.5'}">${b.e}</span><span style="flex:1"></span><b style="font-size:17px;color:var(--rw)">+${bPts(b)}</b></div><b style="font-size:13px;line-height:1.15">${b.n}</b><span class="small mute" style="font-size:11.5px;line-height:1.2">${on?'Meilenstein geschafft 🎉':'Meilenstein'+(prog?' · '+prog:'')}</span></button>`}
   return `<button data-badge="${b.id}" style="aspect-ratio:1;border-radius:18px;display:grid;place-items:center;text-align:center;padding:6px;font-size:11.5px;font-weight:700;line-height:1.15;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--read)':'background:var(--soft);color:var(--mute)'}"><div><div style="font-size:24px;${on?'':'filter:grayscale(1);opacity:.45'}">${b.e}</div>${b.n}<div style="font-weight:600;margin-top:3px;color:${on?'var(--rw)':'inherit'}">+${bPts(b)}</div></div></button>`}).join('')}</div>
  <p class="small mute">Tipp auf einen Meilenstein oder ein Abzeichen, um seine Punkte zu ändern.</p>
- <p class="small mute">Bisher ${x.earned} Punkte verdient (${x.gym} Trainings, ${x.read} Lesetage, ${x.bonus} aus Abzeichen und Meilensteinen), ${x.spent} eingelöst.</p>`;
+ <p class="small mute">Bisher ${x.earned} Punkte verdient (${x.gym} Trainings, ${x.read} Lesetage, ${x.modulesDone} Module, ${x.bonus} aus Abzeichen und Meilensteinen), ${x.spent} eingelöst.</p>`;
 }
 function sReward(id){
  const r=id?S.entries[id]:null;
@@ -622,6 +637,56 @@ function vBody(){
  <div class="sec">Letzte Einträge</div><div class="list">${recent.map(e=>`<div class="li"><div class="d"><b>${e.t==='weight'?'Gewicht':'Bauchumfang'}</b><span>${fmtDay(e.date)}</span></div><div class="a">${n1(e.value)} ${e.t==='weight'?'kg':'cm'}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`).join('')||'<div class="li mute">Noch nichts eingetragen.</div>'}</div>`;
 }
 
+function studyMin(){const m={};list('study').forEach(e=>{m[e.date]=Math.max(m[e.date]||0,e.min||30)});return m}
+const studyPts=min=>Math.floor(min/15)*(S.settings.ptsStudy??1);
+function sStudy(d){
+ const ex=list('study').filter(e=>e.date===d),cur=ex.length?Math.max(...ex.map(e=>e.min||30)):30;
+ sheet(sheetHead(`Studium · ${fmtDay(d)}`)+`<p class="mute" style="margin-top:0">Wie lange hast du gelernt? Ab 30 Minuten zählt der Tag. Je 15 Minuten gibt es ${S.settings.ptsStudy??1} Punkt${(S.settings.ptsStudy??1)===1?'':'e'}.</p>
+ <div class="chips" style="--c:var(--study);margin-bottom:16px" id="mins">${[15,30,45,60,90,120,180].map(n=>`<button type="button" data-min="${n}" class="${n===cur?'on':''}">${{15:'15 Min',30:'30 Min',45:'45 Min',60:'1 Std',90:'1,5 Std',120:'2 Std',180:'3 Std'}[n]}</button>`).join('')}</div>
+ <div class="stack"><button class="btn full" style="--c:var(--study)" id="rs">Speichern</button>${ex.length?'<button class="btn ghost full" id="rx" style="color:var(--bad)">Lerntag entfernen</button>':''}</div>`,s=>{
+  let m=cur;s.querySelector('#mins').onclick=e=>{const b=e.target.closest('[data-min]');if(!b)return;m=+b.dataset.min;s.querySelectorAll('#mins button').forEach(x=>x.classList.toggle('on',x===b))};
+  s.querySelector('#rs').onclick=()=>{const b=stats();ex.forEach(e=>{e.del=true;e.u=Date.now()});put({t:'study',date:d,min:m});close();
+   toast(`${m} Minuten gelernt · ${studyPts(m)} Punkt${studyPts(m)===1?'':'e'}${m<30?' · ab 30 Min zählt der Tag':''}`);celebrate(b)};
+  const rx=s.querySelector('#rx');if(rx)rx.onclick=()=>{ex.forEach(e=>{e.del=true;e.u=Date.now()});save();close();render();toast('Lerntag entfernt','Rückgängig',()=>{ex.forEach(e=>{e.del=false;e.u=Date.now()});save();render()})};
+ });
+}
+function vStudy(){
+ const sm=studyMin(),ym=studyYM,t=today(),mon=MON[+ym.slice(5)-1];
+ const okM=Object.keys(sm).filter(d=>ymOf(d)===ym&&sm[d]>=30).length;
+ const daysSoFar=ym===ymOf(t)?+t.slice(8):new Date(+ym.slice(0,4),+ym.slice(5),0).getDate();
+ let run=0;for(let d=(sm[t]||0)>=30?t:addDays(t,-1);(sm[d]||0)>=30;d=addDays(d,-1))run++;
+ const minM=Object.keys(sm).filter(d=>ymOf(d)===ym).reduce((a,d)=>a+sm[d],0);
+ return demoBar()+head('Studium','Ein Tag zählt ab 30 Minuten')+
+ `<button class="btn big-act" style="--c:var(--study);margin-bottom:14px" data-act="study">${ic('check')}${sm[t]?`Heute ${sm[t]} Minuten gelernt · ändern`:'Heute 30 Minuten gelernt'}</button>
+ <div class="kv" style="margin-bottom:14px"><div><b>${okM}</b><span>Tage im ${mon}</span></div><div><b>${daysSoFar?pct(okM/daysSoFar):'–'}</b><span>der Tage bisher</span></div><div><b>${run}</b><span>Tage am Stück</span></div><div><b>${minM>=60?n1(minM/60).replace(',0','')+' Std':minM+' Min'}</b><span>Lernzeit im ${mon}</span></div></div>
+ <div class="duo"><div class="card" style="--c:var(--study);margin:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(ym)}</h2>${mnav('study',ym)}</div>${calendar(ym,new Set(Object.keys(sm)),'study')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag trägt 30 Minuten ein. Tipp auf einen eingetragenen Tag: Zeit ändern. Unter 30 Minuten ist der Tag nur hell gefärbt.</p></div>
+ <div>${modules()}</div></div>`;
+}
+function modules(){
+ const l=list('module'),act=l.filter(m=>m.status!=='done').sort((a,b)=>(b.prog||0)-(a.prog||0)),done=l.filter(m=>m.status==='done').sort((a,b)=>a.date<b.date?1:-1);
+ const row=m=>{const d=m.status==='done',p=d?100:(m.prog||0);return `<div class="li" data-mod="${m.id}" role="button" tabindex="0" style="cursor:pointer;--c:var(--study)"><span style="flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:${d?'var(--study)':'color-mix(in srgb,var(--study) 15%,transparent)'};color:${d?'#fff':'var(--study)'}">${ic(d?'check':'cap')}</span><div style="flex:1;min-width:0"><b>${esc(m.name)}</b>${d?`<div class="small mute">Geschafft ${m.date?'am '+fmtD(m.date):''}${m.grade?' · Note '+esc(m.grade):''}</div>`:`<div style="height:8px;border-radius:9px;background:var(--soft);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;border-radius:9px;background:var(--study);width:${p}%"></i></div>`}</div><b style="color:var(--study);white-space:nowrap">${d?'+'+(S.settings.ptsModule??25):p+' %'}</b></div>`};
+ return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Module</h2><span class="small mute">${done.length} geschafft</span></div>
+ <div class="sec">Daran arbeite ich</div><div class="list">${act.map(row).join('')||'<div class="li mute small">Noch kein Modul eingetragen.</div>'}</div>
+ ${done.length?`<div class="sec">Geschafft</div><div class="list">${done.map(row).join('')}</div>`:''}
+ <button class="btn ghost full" data-act="module">${ic('plus')}Modul hinzufügen</button>`;
+}
+function sModule(id){
+ const x=id?S.entries[id]:null;let prog=x?.prog||0;const done=x?.status==='done';
+ sheet(sheetHead(x?'Modul':'Neues Modul')+`<form id="frm" style="--c:var(--study)">
+ <label class="f"><span>Name</span><input name="name" value="${esc(x?.name||'')}" placeholder="z. B. Statistik" required ${x?'':'autofocus'} autocomplete="off"></label>
+ ${done?`<label class="f"><span>Note (optional)</span><input name="grade" value="${esc(x?.grade||'')}" placeholder="z. B. 2,0"></label>`:`<div class="f"><span>Wie weit bist du?</span><div class="chips" id="pg">${[0,25,50,75].map(n=>`<button type="button" data-p="${n}" class="${n===prog?'on':''}">${n} %</button>`).join('')}</div></div>`}
+ <button class="btn full" style="--c:var(--study)">Speichern</button>
+ ${x&&!done?`<button type="button" class="btn ghost full" id="mdone" style="margin-top:8px;color:var(--study)">${ic('check')}Geschafft! +${S.settings.ptsModule??25} Punkte</button>`:''}
+ ${x&&done?'<button type="button" class="btn ghost full" id="mundo" style="margin-top:8px">Doch noch nicht geschafft</button>':''}
+ ${x?'<button type="button" class="btn ghost full" id="mdel" style="margin-top:8px;color:var(--bad)">Löschen</button>':''}</form>`,s=>{
+  const pg=s.querySelector('#pg');if(pg)pg.onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;prog=+b.dataset.p;pg.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b))};
+  const val=()=>{const n=s.querySelector('[name=name]');if(!n.value.trim()){n.focus();toast('Bitte einen Namen eingeben');return null}return n.value.trim()};
+  s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const n=val();if(!n)return;const g=s.querySelector('[name=grade]');put({...(x||{}),t:'module',name:n,prog,status:x?.status||'active',date:x?.date||today(),...(g?{grade:g.value.trim()}:{})});close();toast('Modul gespeichert')};
+  const md=s.querySelector('#mdone');if(md)md.onclick=()=>{const n=val();if(!n)return;const b=stats();put({...x,name:n,prog:100,status:'done',date:today()});close();toast(`🎓 ${n} geschafft · +${S.settings.ptsModule??25} Punkte`);celebrate(b)};
+  const mu=s.querySelector('#mundo');if(mu)mu.onclick=()=>{put({...x,status:'active',prog:75});close();toast('Wieder offen')};
+  const dl=s.querySelector('#mdel');if(dl)dl.onclick=()=>{close();remove(x.id,'Modul gelöscht')};
+ });
+}
 function readMin(){const m={};list('read').forEach(e=>{m[e.date]=Math.max(m[e.date]||0,e.min||15)});return m}
 const readPts=min=>Math.max(1,Math.floor(min/15))*S.settings.ptsRead;
 function sRead(d){
@@ -636,10 +701,10 @@ function sRead(d){
  });
 }
 function calendar(ym,set,kind){
- const rm=kind==='read'?readMin():{};
+ const rm=kind==='read'?readMin():kind==='study'?studyMin():{},lim=kind==='study'?30:15;
  const first=parse(ym+'-01'),days=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),off=(first.getDay()+6)%7,t=today();
  let h=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(off);
- for(let i=1;i<=days;i++){const d=`${ym}-${pad(i)}`;h+=`<button class="${set.has(d)?'on':''} ${d===t?'td':''}" data-tog="${kind}" data-day="${d}" ${d>t?'disabled':''} aria-pressed="${set.has(d)}" aria-label="${i}. ${MON[first.getMonth()]}"><span style="line-height:1">${i}${rm[d]>15?`<small style="display:block;font-size:10px;font-weight:600;opacity:.9">${rm[d]}′</small>`:''}</span></button>`}
+ for(let i=1;i<=days;i++){const d=`${ym}-${pad(i)}`;h+=`<button class="${set.has(d)?(kind==='study'&&rm[d]<30?'part':'on'):''} ${d===t?'td':''}" data-tog="${kind}" data-day="${d}" ${d>t?'disabled':''} aria-pressed="${set.has(d)}" aria-label="${i}. ${MON[first.getMonth()]}"><span style="line-height:1">${i}${rm[d]&&(rm[d]>15||kind==='study')?`<small style="display:block;font-size:10px;font-weight:600;opacity:.9">${rm[d]}′</small>`:''}</span></button>`}
  return `<div class="cal">${h}</div>`;
 }
 
@@ -741,6 +806,7 @@ function vSet(){
   <label class="f"><span>Warnschwelle Gewicht (kg)</span><input id="warn" inputmode="decimal" value="${n1(st.warn)}"></label>
   <label class="f"><span>Trainings pro Woche, die als geschafft zählen</span><select id="goal">${[1,2,3].map(n=>`<option ${n===st.goal?'selected':''}>${n}</option>`).join('')}</select></label>
   <div class="pair"><label class="f"><span>Punkte pro Training</span><input id="pg" inputmode="numeric" value="${st.ptsGym}"></label><label class="f"><span>Punkte pro Lesetag</span><input id="pr" inputmode="numeric" value="${st.ptsRead}"></label></div>
+  <div class="pair"><label class="f"><span>Punkte je 15 Min Studium</span><input id="ps" inputmode="numeric" value="${st.ptsStudy??1}"></label><label class="f"><span>Punkte pro Modul</span><input id="pm" inputmode="numeric" value="${st.ptsModule??25}"></label></div>
   <button class="btn full" id="saveSet">Speichern</button></div>
  <div class="card"><h2>Daten</h2>
   ${syncCard()}
@@ -752,7 +818,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.14</p>`;
+ <p class="small mute">Tracking · Version 0.15</p>`;
 }
 
 function trashItems(){
@@ -766,7 +832,7 @@ function trashCard(){const l=trashItems();
  return `<div class="card" style="margin-top:14px"><h2>Zuletzt gelöscht</h2><p class="small mute" style="margin-top:-6px">Gelöschte Einträge der letzten 60 Tage. Tipp auf Wiederherstellen holt sie zurück.</p>
  ${l.length?`<div class="list" style="background:var(--bg);margin:0">${l.map(x=>`<div class="li"><div class="d"><b>${esc(x.b)}</b><span>${esc(x.s)} · ${esc(x.a)}</span></div><button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" data-restore="${x.k}:${x.id}">Wiederherstellen</button></div>`).join('')}</div>`:'<p class="mute small">Nichts gelöscht.</p>'}</div>`}
 function restoreFx(id){const f=S.fixed[id];if(!f)return;delete f.to;f.del=false;delete f.ended;f.u=Date.now();save();render()}
-const VIEWS={home:vHome,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,einstellungen:vSet};
+const VIEWS={home:vHome,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet};
 function render(){
  const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':a.id;
  $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>`<a href="#${x.id}" class="${x.id===navId?'on':''}" style="--c:${x.c}" ${x.id===navId?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`).join('');
@@ -887,6 +953,7 @@ function bad(el){el.style.borderColor='var(--bad)';el.focus();toast('Bitte eine 
 function toggleDay(t,d){
  const ex=list(t).filter(e=>e.date===d);
  if(t==='read'&&ex.length)return sRead(d);
+ if(t==='study'){if(ex.length)return sStudy(d);const b=stats();put({t,date:d,min:30});toast(`30 Min gelernt · +${studyPts(30)} Punkte · Länger? Nochmal tippen`);return celebrate(b)}
  if(ex.length){ex.forEach(e=>{e.del=true;e.u=Date.now()});save();render();toast(t==='read'?'Lesetag entfernt':'Training entfernt','Rückgängig',()=>{ex.forEach(e=>{e.del=false;e.u=Date.now()});save();render()})}
  else{const b=stats();put({t,date:d});toast(t==='read'?`15 Min eingetragen · +${S.settings.ptsRead} Punkt${S.settings.ptsRead===1?'':'e'} · Länger? Nochmal tippen`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}
 }
@@ -894,15 +961,17 @@ function act(a){
  if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a==='reward')sReward();else if(a==='book')sBook();else if(a.startsWith('abo:'))sFixed(a.slice(4));
  else if(a==='gym'){if(dates('training').has(today()))toggleDay('training',today());else{const b=stats();put({t:'training',date:today()});const n=weeksBack(1)[0].n;toast(n>=S.settings.goal?`Stark! ${n}× diese Woche · +${S.settings.ptsGym} Punkte`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}}
  else if(a==='read')toggleDay('read',today());
+ else if(a==='study')toggleDay('study',today());
+ else if(a==='module')sModule();
 }
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-toabo],[data-restore],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
-  if(m==='fin')finYM=addMonths(finYM,d)>cap?cap:addMonths(finYM,d);if(m==='read')readYM=addMonths(readYM,d)>cap?cap:addMonths(readYM,d);if(m==='gym')gymYM=addMonths(gymYM,d)>cap?cap:addMonths(gymYM,d);return render()}
+  if(m==='fin')finYM=addMonths(finYM,d)>cap?cap:addMonths(finYM,d);if(m==='read')readYM=addMonths(readYM,d)>cap?cap:addMonths(readYM,d);if(m==='study')studyYM=addMonths(studyYM,d)>cap?cap:addMonths(studyYM,d);if(m==='gym')gymYM=addMonths(gymYM,d)>cap?cap:addMonths(gymYM,d);return render()}
  if(g.dataset.tog)return toggleDay(g.dataset.tog,g.dataset.day);
  if(g.dataset.fs){finShow=g.dataset.fs;return render()}
  if(g.dataset.fx)return sFixed(g.dataset.fx);
@@ -912,13 +981,14 @@ document.addEventListener('click',e=>{
  if(g.dataset.redeem)return sRedeem(g.dataset.redeem);
  if(g.dataset.rw)return sReward(g.dataset.rw);
  if(g.dataset.badge)return sBadge(g.dataset.badge);
+ if(g.dataset.mod)return sModule(g.dataset.mod);
  if(g.dataset.toabo){close();return toAbo(g.dataset.toabo)}
  if(g.dataset.restore){const [k,id]=[g.dataset.restore.slice(0,1),g.dataset.restore.slice(2)];if(k==='e'){const x=S.entries[id];if(x){x.del=false;x.u=Date.now();save();render()}}else restoreFx(id);return toast('Wiederhergestellt')}
  if(g.dataset.edit){const x=S.entries[g.dataset.edit];if(!x)return;return x.t==='income'?sIncome(x.id):sExpense(x.id)}
  if(g.dataset.delsheet){close();const x=S.entries[g.dataset.delsheet];return remove(g.dataset.delsheet,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.hasAttribute('data-close'))return close();
  if(g.dataset.confirm)return sConfirm(g.dataset.confirm);
- if(g.id==='saveSet'){const w=toNum($('#warn').value);S.settings.people=[$('#p0').value.trim()||'Ich',$('#p1').value.trim()||'Partnerin'];if(w>0)S.settings.warn=w;S.settings.goal=+$('#goal').value;{const a=Math.round(toNum($('#pg').value)),b=Math.round(toNum($('#pr').value));if(a>=0)S.settings.ptsGym=a;if(b>=0)S.settings.ptsRead=b}S.settings.u=Date.now();save();render();return toast('Gespeichert')}
+ if(g.id==='saveSet'){const w=toNum($('#warn').value);S.settings.people=[$('#p0').value.trim()||'Ich',$('#p1').value.trim()||'Partnerin'];if(w>0)S.settings.warn=w;S.settings.goal=+$('#goal').value;{const a=Math.round(toNum($('#pg').value)),b=Math.round(toNum($('#pr').value));if(a>=0)S.settings.ptsGym=a;if(b>=0)S.settings.ptsRead=b;const c2=Math.round(toNum($('#ps').value)),d2=Math.round(toNum($('#pm').value));if(c2>=0)S.settings.ptsStudy=c2;if(d2>=0)S.settings.ptsModule=d2}S.settings.u=Date.now();save();render();return toast('Gespeichert')}
  if(g.id==='exp'){const txt=JSON.stringify(S);navigator.clipboard.writeText(txt).then(()=>toast('Sicherung kopiert')).catch(()=>{sheet(sheetHead('Sicherung')+`<p class="small mute">Alles markieren und kopieren:</p><textarea readonly>${esc(txt)}</textarea>`)});return}
  if(g.id==='dl'){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=`tracking-sicherung-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast('Sicherung gespeichert')}catch(err){toast('Herunterladen geht hier nicht, nutze Kopieren')}return}
 });
