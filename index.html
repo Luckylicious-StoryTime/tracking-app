@@ -275,7 +275,7 @@ function seed(){
   for(let d=1;d<=last;d++){const n=rnd()<.35?0:rnd()<.7?1:2;
    for(let k=0;k<n;k++){const [c,[a,b]]=ex[rnd()<.45?0:Math.floor(rnd()*ex.length)];add({t:'expense',date:`${ym}-${pad(d)}`,amount:+(a+rnd()*(b-a)).toFixed(2),cat:c})}}
  }
- add({t:'reward',name:'Neuer Comic',cost:40,date:t});add({t:'reward',name:'Essen gehen mit Daniela',cost:90,date:t});
+ add({t:'reward',name:'Neuer Comic',cost:25,date:t});add({t:'reward',name:'Essen gehen mit Daniela',cost:90,date:t});
  const from=addMonths(ymOf(t),-2);
  [['Miete',1050,'wohnen'],['Strom',89,'wohnen'],['Versicherungen',134,'sonst'],['Handyverträge',32,'abos'],['Streaming',19.99,'abos'],['Fitnessstudio',29.9,'gesund']]
   .forEach(([name,amount,c])=>{const id=uid()+name;s.fixed[id]={id,name,amount,cat:c,from,u:Date.now()}});
@@ -389,7 +389,15 @@ const BADGES=[
  {id:'rm',e:'🌙',n:'Lesemonat (20 Tage)',ok:x=>x.bestReadMonth>=20},{id:'rp',e:'✨',n:'Perfekter Lesemonat',ok:x=>x.perfectMonth},
  {id:'w4',e:'🗓️',n:'4 Wochen am Stück mit Training',ok:x=>x.bestRun>=4},{id:'w12',e:'📆',n:'12 Wochen am Stück',ok:x=>x.bestRun>=12},
  {id:'p100',e:'⭐',n:'100 Punkte gesammelt',ok:x=>x.earned>=100},{id:'p500',e:'🌟',n:'500 Punkte gesammelt',ok:x=>x.earned>=500},
- {id:'red1',e:'🎁',n:'Erste Belohnung eingelöst',ok:x=>x.redeemed>=1},{id:'y1',e:'🏆',n:'1 Jahr dabei',ok:x=>x.days>=365}];
+ {id:'red1',e:'🎁',n:'Erste Belohnung eingelöst',ok:x=>x.redeemed>=1},{id:'y1',e:'🏆',n:'1 Jahr dabei',ok:x=>x.days>=365},
+ {id:'g1',e:'🚀',n:'Erstes Training',ok:x=>x.gym>=1},{id:'r1',e:'🔖',n:'Erster Lesetag',ok:x=>x.read>=1},
+ {id:'g200',e:'🥇',n:'200 Trainings',ok:x=>x.gym>=200},{id:'r365',e:'📜',n:'365 Lesetage',ok:x=>x.read>=365},
+ {id:'wk3',e:'🔥',n:'Bonuswoche (3 Trainings)',ok:x=>x.bonusWeeks>=1},{id:'wk3x5',e:'⚡',n:'5 Bonuswochen',ok:x=>x.bonusWeeks>=5},
+ {id:'wk2x10',e:'🎯',n:'10 Wochen mit 2 Trainings',ok:x=>x.weeks2>=10},{id:'w26',e:'🧗',n:'26 Wochen am Stück',ok:x=>x.bestRun>=26},
+ {id:'rr7',e:'📗',n:'7 Tage am Stück gelesen',ok:x=>x.readRun>=7},{id:'rr30',e:'📕',n:'30 Tage am Stück gelesen',ok:x=>x.readRun>=30},
+ {id:'combo10',e:'🤝',n:'10× Training und Lesen am selben Tag',ok:x=>x.combo>=10},
+ {id:'s20',e:'🐷',n:'Monat mit 20 % Sparrate',ok:x=>x.bestRate>=.2},{id:'s30',e:'💰',n:'Monat mit 30 % Sparrate',ok:x=>x.bestRate>=.3},
+ {id:'wz30',e:'⚖️',n:'30 Tage gewogen',ok:x=>x.weighDays>=30},{id:'red5',e:'🛍️',n:'5 Belohnungen eingelöst',ok:x=>x.redeemed>=5},{id:'p1000',e:'💎',n:'1.000 Punkte gesammelt',ok:x=>x.earned>=1000}];
 function stats(){
  const g=dates('training'),r=dates('read'),st=S.settings;
  const redeemed=list('redeem'),spent=redeemed.reduce((a,e)=>a+(e.cost||0),0);
@@ -398,7 +406,11 @@ function stats(){
  const cur=ymOf(today()),perfect=Object.entries(byM).some(([m,n])=>m<cur&&n>=new Date(+m.slice(0,4),+m.slice(5),0).getDate());
  const weeks=new Set([...g].map(monday)),all=[...g,...r].sort();
  let bestRun=0;if(all.length){let run=0;for(let w=monday(all[0]);w<=monday(today());w=addDays(w,7)){if(weeks.has(w)){run++;bestRun=Math.max(bestRun,run)}else if(w!==monday(today()))run=0}}
- return {gym:g.size,read:r.size,earned,spent,points:earned-spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
+ let readRun=0,run2=0,prev=null;[...r].sort().forEach(d=>{run2=prev&&addDays(prev,1)===d?run2+1:1;readRun=Math.max(readRun,run2);prev=d});
+ const wc={};g.forEach(d=>{const w=monday(d);wc[w]=(wc[w]||0)+1});const bonusWeeks=Object.values(wc).filter(n=>n>=3).length,weeks2=Object.values(wc).filter(n=>n>=2).length;
+ const combo=[...g].filter(d=>r.has(d)).length,weighDays=dates('weight').size;
+ const ms=new Set(list('income').map(e=>ymOf(e.date)));let bestRate=0;ms.forEach(m=>{if(m<cur){const f=fin(m);if(f.rate!=null)bestRate=Math.max(bestRate,f.rate)}});
+ return {readRun,bonusWeeks,weeks2,combo,weighDays,bestRate,gym:g.size,read:r.size,earned,spent,points:earned-spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
 }
 const rewards=()=>list('reward').sort((a,b)=>a.cost-b.cost);
 function nextReward(p){const l=rewards();return l.find(r=>r.cost<=p)||l.find(r=>r.cost>p)||null}
@@ -413,7 +425,7 @@ function rewardTile(){
 function vRewards(){
  const x=stats(),l=rewards(),st=S.settings;
  return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><h1>Belohnungen</h1></div></div>
- <div class="hero" style="background:linear-gradient(135deg,#6d3fd6,#9b59d0)"><div class="small" style="opacity:.9;font-weight:600">Deine Punkte</div><div class="big">${x.points}</div>
+ <div class="hero" style="background:linear-gradient(135deg,#6d3fd6,#9b59d0)"><div class="small" style="opacity:.9;font-weight:600">Deine Punkte · 1 Punkt = 1 €</div><div class="big">${x.points} <span style="font-size:22px;opacity:.85">= ${eur0.format(x.points)}</span></div>
   <div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsGym}</b>pro Training</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsRead}</b>pro Lesetag</div></div></div>
  <div class="sec">Wunschliste</div>
  ${l.map(r=>{const can=x.points>=r.cost;return `<div class="card" style="--c:var(--rw)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b data-rw="${r.id}" role="button" tabindex="0" style="cursor:pointer;flex:1">${esc(r.name)}</b><span class="mute">${r.cost} Punkte</span></div>
@@ -421,15 +433,15 @@ function vRewards(){
   ${can?`<button class="btn full" style="--c:var(--rw);margin-top:6px" data-redeem="${r.id}">Einlösen 🎉</button>`:`<span class="small mute">noch ${r.cost-x.points} Punkte</span>`}</div>`}).join('')||'<p class="mute">Noch keine Belohnungen. Leg fest, womit du dich belohnen willst.</p>'}
  <button class="btn ghost full" data-act="reward">${ic('plus')}Belohnung hinzufügen</button>
  <div class="sec">Abzeichen · ${BADGES.filter(b=>b.ok(x)).length} von ${BADGES.length}</div>
- <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px">${BADGES.map(b=>{const on=b.ok(x);return `<div style="aspect-ratio:1;border-radius:18px;display:grid;place-items:center;text-align:center;padding:6px;font-size:11.5px;font-weight:700;line-height:1.15;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--read)':'background:var(--soft);color:var(--mute)'}"><div><div style="font-size:24px;${on?'':'filter:grayscale(1);opacity:.45'}">${b.e}</div>${b.n}</div></div>`}).join('')}</div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px">${[...BADGES.filter(b=>b.ok(x)),...BADGES.filter(b=>!b.ok(x))].map(b=>{const on=b.ok(x);return `<div style="aspect-ratio:1;border-radius:18px;display:grid;place-items:center;text-align:center;padding:6px;font-size:11.5px;font-weight:700;line-height:1.15;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--read)':'background:var(--soft);color:var(--mute)'}"><div><div style="font-size:24px;${on?'':'filter:grayscale(1);opacity:.45'}">${b.e}</div>${b.n}</div></div>`}).join('')}</div>
  <p class="small mute">Bisher ${x.earned} Punkte verdient (${x.gym} Trainings, ${x.read} Lesetage), ${x.spent} eingelöst.</p>`;
 }
 function sReward(id){
  const r=id?S.entries[id]:null;
  sheet(sheetHead(r?'Belohnung bearbeiten':'Belohnung')+`<form id="frm" style="--c:var(--rw)">
  <label class="f"><span>Was gönnst du dir?</span><input name="name" value="${esc(r?.name||'')}" placeholder="z. B. Neuer Comic" required ${r?'':'autofocus'}></label>
- <label class="f"><span>Punkte</span><input name="cost" inputmode="numeric" value="${r?.cost||''}" placeholder="40" required></label>
- <p class="small mute" style="margin-top:-4px">Faustregel: 1 Punkt ≈ 60 Cent. Ein Monat mit 6 Trainings und 20 Lesetagen bringt etwa ${6*S.settings.ptsGym+20*S.settings.ptsRead} Punkte.</p>
+ <label class="f"><span>Punkte</span><input name="cost" inputmode="numeric" value="${r?.cost||''}" placeholder="25" required></label>
+ <p class="small mute" style="margin-top:-4px">1 Punkt = 1 €. Ein Monat mit 6 Trainings und 20 Lesetagen bringt etwa ${6*S.settings.ptsGym+20*S.settings.ptsRead} Punkte.</p>
  <button class="btn full" style="--c:var(--rw)">Speichern</button>${editBtns(id)}</form>`,s=>{
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),c=Math.round(toNum(fd.get('cost')));if(!(c>0))return bad(e.target.cost);
    put({...(r||{}),t:'reward',name:fd.get('name').trim(),cost:c,date:r?.date||today()});close();toast('Belohnung gespeichert')}});
