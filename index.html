@@ -393,26 +393,27 @@ function vHome(){
 }
 /* ---------- Belohnungen ---------- */
 const BADGES=[
- {id:'g10',e:'🏋️',n:'10 Trainings',ok:x=>x.gym>=10},{id:'g25',e:'🏋️',n:'25 Trainings',ok:x=>x.gym>=25},{id:'g50',e:'💪',n:'50 Trainings',ok:x=>x.gym>=50},{id:'g100',e:'🦾',n:'100 Trainings',ok:x=>x.gym>=100},
- {id:'r25',e:'📖',n:'25 Lesetage',ok:x=>x.read>=25},{id:'r50',e:'📖',n:'50 Lesetage',ok:x=>x.read>=50},{id:'r100',e:'📚',n:'100 Lesetage',ok:x=>x.read>=100},{id:'r200',e:'🏛️',n:'200 Lesetage',ok:x=>x.read>=200},
- {id:'rm',e:'🌙',n:'Lesemonat (20 Tage)',ok:x=>x.bestReadMonth>=20},{id:'rp',e:'✨',n:'Perfekter Lesemonat',ok:x=>x.perfectMonth},
- {id:'w4',e:'🗓️',n:'4 Wochen am Stück mit Training',ok:x=>x.bestRun>=4},{id:'w12',e:'📆',n:'12 Wochen am Stück',ok:x=>x.bestRun>=12},
- {id:'p100',e:'⭐',n:'100 Punkte gesammelt',ok:x=>x.earned>=100},{id:'p500',e:'🌟',n:'500 Punkte gesammelt',ok:x=>x.earned>=500},
- {id:'red1',e:'🎁',n:'Erste Belohnung eingelöst',ok:x=>x.redeemed>=1},{id:'y1',e:'🏆',n:'1 Jahr dabei',ok:x=>x.days>=365},
- {id:'g1',e:'🚀',n:'Erstes Training',ok:x=>x.gym>=1},{id:'r1',e:'🔖',n:'Erster Lesetag',ok:x=>x.read>=1},
- {id:'g200',e:'🥇',n:'200 Trainings',ok:x=>x.gym>=200},{id:'r365',e:'📜',n:'365 Lesetage',ok:x=>x.read>=365},
- {id:'wk3',e:'🔥',n:'Bonuswoche (3 Trainings)',ok:x=>x.bonusWeeks>=1},{id:'wk3x5',e:'⚡',n:'5 Bonuswochen',ok:x=>x.bonusWeeks>=5},
- {id:'wk2x10',e:'🎯',n:'10 Wochen mit 2 Trainings',ok:x=>x.weeks2>=10},{id:'w26',e:'🧗',n:'26 Wochen am Stück',ok:x=>x.bestRun>=26},
- {id:'rr7',e:'📗',n:'7 Tage am Stück gelesen',ok:x=>x.readRun>=7},{id:'rr30',e:'📕',n:'30 Tage am Stück gelesen',ok:x=>x.readRun>=30},
- {id:'combo10',e:'🤝',n:'10× Training und Lesen am selben Tag',ok:x=>x.combo>=10},
- {id:'s20',e:'🐷',n:'Monat mit 20 % Sparrate',ok:x=>x.bestRate>=.2},{id:'s30',e:'💰',n:'Monat mit 30 % Sparrate',ok:x=>x.bestRate>=.3},
- {id:'wz30',e:'⚖️',n:'30 Tage gewogen',ok:x=>x.weighDays>=30},{id:'red5',e:'🛍️',n:'5 Belohnungen eingelöst',ok:x=>x.redeemed>=5},{id:'p1000',e:'💎',n:'1.000 Punkte gesammelt',ok:x=>x.earned>=1000},
- {id:'b1',e:'📘',n:'Erstes Buch beendet',ok:x=>x.booksDone>=1},{id:'b10',e:'📚',n:'10 Bücher oder Comics',ok:x=>x.booksDone>=10},{id:'b12y',e:'🗂️',n:'12 in einem Jahr',ok:x=>x.bestBookYear>=12},{id:'b25',e:'🏰',n:'25 Bücher oder Comics',ok:x=>x.booksDone>=25}];
+ {id:'bu100',p:100,big:1,e:'📏',n:'Bauchumfang 100 cm',d:'Bauchumfang einmal bei 100 cm oder darunter',ok:x=>x.minWaist<=100},{id:'bu95',p:100,big:1,e:'🏅',n:'Bauchumfang 95 cm',d:'Bauchumfang einmal bei 95 cm oder darunter',ok:x=>x.minWaist<=95},
+ {id:'g10',p:10,e:'🏋️',n:'10 Trainings',ok:x=>x.gym>=10},{id:'g25',p:20,e:'🏋️',n:'25 Trainings',ok:x=>x.gym>=25},{id:'g50',p:40,e:'💪',n:'50 Trainings',ok:x=>x.gym>=50},{id:'g100',p:75,e:'🦾',n:'100 Trainings',ok:x=>x.gym>=100},
+ {id:'r25',p:10,e:'📖',n:'25 Lesetage',ok:x=>x.read>=25},{id:'r50',p:20,e:'📖',n:'50 Lesetage',ok:x=>x.read>=50},{id:'r100',p:40,e:'📚',n:'100 Lesetage',ok:x=>x.read>=100},{id:'r200',p:75,e:'🏛️',n:'200 Lesetage',ok:x=>x.read>=200},
+ {id:'rm',p:20,e:'🌙',n:'Lesemonat (20 Tage)',ok:x=>x.bestReadMonth>=20},{id:'rp',p:30,e:'✨',n:'Perfekter Lesemonat',ok:x=>x.perfectMonth},
+ {id:'w4',p:15,e:'🗓️',n:'4 Wochen am Stück mit Training',ok:x=>x.bestRun>=4},{id:'w12',p:40,e:'📆',n:'12 Wochen am Stück',ok:x=>x.bestRun>=12},
+ {id:'p100',p:5,e:'⭐',n:'100 Punkte gesammelt',ok:x=>x.earned>=100},{id:'p500',p:15,e:'🌟',n:'500 Punkte gesammelt',ok:x=>x.earned>=500},
+ {id:'red1',p:5,e:'🎁',n:'Erste Belohnung eingelöst',ok:x=>x.redeemed>=1},{id:'y1',p:50,e:'🏆',n:'1 Jahr dabei',ok:x=>x.days>=365},
+ {id:'g1',p:5,e:'🚀',n:'Erstes Training',ok:x=>x.gym>=1},{id:'r1',p:5,e:'🔖',n:'Erster Lesetag',ok:x=>x.read>=1},
+ {id:'g200',p:150,e:'🥇',n:'200 Trainings',ok:x=>x.gym>=200},{id:'r365',p:150,e:'📜',n:'365 Lesetage',ok:x=>x.read>=365},
+ {id:'wk3',p:5,e:'🔥',n:'Bonuswoche (3 Trainings)',ok:x=>x.bonusWeeks>=1},{id:'wk3x5',p:15,e:'⚡',n:'5 Bonuswochen',ok:x=>x.bonusWeeks>=5},
+ {id:'wk2x10',p:20,e:'🎯',n:'10 Wochen mit 2 Trainings',ok:x=>x.weeks2>=10},{id:'w26',p:80,e:'🧗',n:'26 Wochen am Stück',ok:x=>x.bestRun>=26},
+ {id:'rr7',p:10,e:'📗',n:'7 Tage am Stück gelesen',ok:x=>x.readRun>=7},{id:'rr30',p:40,e:'📕',n:'30 Tage am Stück gelesen',ok:x=>x.readRun>=30},
+ {id:'combo10',p:15,e:'🤝',n:'10× Training und Lesen am selben Tag',ok:x=>x.combo>=10},
+ {id:'s20',p:20,e:'🐷',n:'Monat mit 20 % Sparrate',ok:x=>x.bestRate>=.2},{id:'s30',p:40,e:'💰',n:'Monat mit 30 % Sparrate',ok:x=>x.bestRate>=.3},
+ {id:'wz30',p:10,e:'⚖️',n:'30 Tage gewogen',ok:x=>x.weighDays>=30},{id:'red5',p:10,e:'🛍️',n:'5 Belohnungen eingelöst',ok:x=>x.redeemed>=5},{id:'p1000',p:30,e:'💎',n:'1.000 Punkte gesammelt',ok:x=>x.earned>=1000},
+ {id:'b1',p:5,e:'📘',n:'Erstes Buch beendet',ok:x=>x.booksDone>=1},{id:'b10',p:25,e:'📚',n:'10 Bücher oder Comics',ok:x=>x.booksDone>=10},{id:'b12y',p:40,e:'🗂️',n:'12 in einem Jahr',ok:x=>x.bestBookYear>=12},{id:'b25',p:60,e:'🏰',n:'25 Bücher oder Comics',ok:x=>x.booksDone>=25}];
 function stats(){
  const g=dates('training'),r=dates('read'),st=S.settings;
  const redeemed=list('redeem'),spent=redeemed.reduce((a,e)=>a+(e.cost||0),0);
  const rm=readMin(),readBlocks=[...r].reduce((a,d)=>a+Math.max(1,Math.floor((rm[d]||15)/15)),0);
- const earned=g.size*st.ptsGym+readBlocks*st.ptsRead;
+ const base=g.size*st.ptsGym+readBlocks*st.ptsRead;
  const byM={};r.forEach(d=>byM[ymOf(d)]=(byM[ymOf(d)]||0)+1);
  const cur=ymOf(today()),perfect=Object.entries(byM).some(([m,n])=>m<cur&&n>=new Date(+m.slice(0,4),+m.slice(5),0).getDate());
  const weeks=new Set([...g].map(monday)),all=[...g,...r].sort();
@@ -422,8 +423,12 @@ function stats(){
  const combo=[...g].filter(d=>r.has(d)).length,weighDays=dates('weight').size;
  const ms=new Set(list('income').map(e=>ymOf(e.date)));let bestRate=0;ms.forEach(m=>{if(m<cur){const f=fin(m);if(f.rate!=null)bestRate=Math.max(bestRate,f.rate)}});
  const bd=list('book').filter(b=>b.status==='done'),by={};bd.forEach(b=>{const k=(b.date||'').slice(0,4);by[k]=(by[k]||0)+1});
- return {booksDone:bd.length,bestBookYear:Math.max(0,...Object.values(by)),readRun,bonusWeeks,weeks2,combo,weighDays,bestRate,gym:g.size,read:r.size,earned,spent,points:earned-spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
+ const wv=list('waist').map(e=>e.value).filter(v=>v>0),minWaist=wv.length?Math.min(...wv):999;
+ const x={minWaist,base,booksDone:bd.length,bestBookYear:Math.max(0,...Object.values(by)),readRun,bonusWeeks,weeks2,combo,weighDays,bestRate,gym:g.size,read:r.size,earned:base,spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
+ let bonus=0;for(let i=0;i<6;i++){const nb=BADGES.filter(b=>b.ok(x)).reduce((a,b)=>a+bPts(b),0);x.earned=base+nb;if(nb===bonus)break;bonus=nb}
+ x.bonus=bonus;x.points=x.earned-spent;return x;
 }
+const bPts=b=>{const o=(S.settings.badgePts||{})[b.id];return o!=null?o:b.p};
 const rewards=()=>list('reward').sort((a,b)=>a.cost-b.cost);
 function nextReward(p){const l=rewards();return l.find(r=>r.cost<=p)||l.find(r=>r.cost>p)||null}
 function rewardTile(){
@@ -444,9 +449,12 @@ function vRewards(){
   <div style="height:8px;border-radius:9px;background:var(--soft);margin:10px 0 6px;overflow:hidden"><i style="display:block;height:100%;border-radius:9px;background:var(--rw);width:${Math.min(100,x.points/r.cost*100).toFixed(0)}%"></i></div>
   ${can?`<button class="btn full" style="--c:var(--rw);margin-top:6px" data-redeem="${r.id}">Einlösen 🎉</button>`:`<span class="small mute">noch ${r.cost-x.points} Punkte</span>`}</div>`}).join('')||'<p class="mute">Noch keine Belohnungen. Leg fest, womit du dich belohnen willst.</p>'}
  <button class="btn ghost full" data-act="reward">${ic('plus')}Belohnung hinzufügen</button>
- <div class="sec">Abzeichen · ${BADGES.filter(b=>b.ok(x)).length} von ${BADGES.length}</div>
- <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px">${[...BADGES.filter(b=>b.ok(x)),...BADGES.filter(b=>!b.ok(x))].map(b=>{const on=b.ok(x);return `<div style="aspect-ratio:1;border-radius:18px;display:grid;place-items:center;text-align:center;padding:6px;font-size:11.5px;font-weight:700;line-height:1.15;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--read)':'background:var(--soft);color:var(--mute)'}"><div><div style="font-size:24px;${on?'':'filter:grayscale(1);opacity:.45'}">${b.e}</div>${b.n}</div></div>`}).join('')}</div>
- <p class="small mute">Bisher ${x.earned} Punkte verdient (${x.gym} Trainings, ${x.read} Lesetage), ${x.spent} eingelöst.</p>`;
+ <div class="sec">Meilensteine</div>
+ ${BADGES.filter(b=>b.big).map(b=>{const on=b.ok(x);return `<button data-badge="${b.id}" class="card" style="display:flex;gap:14px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;${on?'box-shadow:inset 0 0 0 2px var(--rw)':''}"><div style="font-size:34px;${on?'':'filter:grayscale(1);opacity:.5'}">${b.e}</div><div style="flex:1;min-width:0"><b>${b.n}</b><div class="small mute">${on?'Geschafft! 🎉':b.d}${b.id.startsWith('bu')&&!on&&x.minWaist<999?` · bisher bestes: ${n1(x.minWaist)} cm`:''}</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:20px;color:var(--rw)">+${bPts(b)}</b><div class="small mute">Punkte</div></div></button>`}).join('')}
+ <div class="sec">Abzeichen · ${BADGES.filter(b=>!b.big&&b.ok(x)).length} von ${BADGES.filter(b=>!b.big).length}</div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px">${[...BADGES.filter(b=>!b.big&&b.ok(x)),...BADGES.filter(b=>!b.big&&!b.ok(x))].map(b=>{const on=b.ok(x);return `<button data-badge="${b.id}" style="aspect-ratio:1;border-radius:18px;display:grid;place-items:center;text-align:center;padding:6px;font-size:11.5px;font-weight:700;line-height:1.15;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--read)':'background:var(--soft);color:var(--mute)'}"><div><div style="font-size:24px;${on?'':'filter:grayscale(1);opacity:.45'}">${b.e}</div>${b.n}<div style="font-weight:600;margin-top:3px;color:${on?'var(--rw)':'inherit'}">+${bPts(b)}</div></div></button>`}).join('')}</div>
+ <p class="small mute">Tipp auf einen Meilenstein oder ein Abzeichen, um seine Punkte zu ändern.</p>
+ <p class="small mute">Bisher ${x.earned} Punkte verdient (${x.gym} Trainings, ${x.read} Lesetage, ${x.bonus} aus Abzeichen und Meilensteinen), ${x.spent} eingelöst.</p>`;
 }
 function sReward(id){
  const r=id?S.entries[id]:null;
@@ -469,9 +477,19 @@ function sRedeem(id){
    if(withExp)sExpense(null,{note:r.name,cat:'freizeit'});else toast(`Viel Spaß mit: ${r.name}`)};
   s.querySelector('#rd1').onclick=()=>go(false);s.querySelector('#rd2').onclick=()=>go(true)});
 }
+function sBadge(id){
+ const b=BADGES.find(z=>z.id===id);if(!b)return;const on=b.ok(stats());
+ sheet(sheetHead(b.big?'Meilenstein':'Abzeichen')+`<form id="frm" style="--c:var(--rw)"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><div style="font-size:40px">${b.e}</div><div><b>${b.n}</b><div class="small mute">${on?'Geschafft':'Noch nicht geschafft'}</div></div></div>
+ <label class="f"><span>Punkte dafür</span><input name="p" inputmode="numeric" value="${bPts(b)}" required></label>
+ <p class="small mute" style="margin-top:-4px">Vorschlag: ${b.p} Punkte. 1 Punkt = 1 €.</p>
+ <button class="btn full" style="--c:var(--rw)">Speichern</button>${bPts(b)!==b.p?'<button type="button" class="btn ghost full" id="bdef" style="margin-top:8px">Auf Vorschlag zurücksetzen</button>':''}</form>`,s=>{
+  const set=v=>{const o={...(S.settings.badgePts||{})};if(v==null)delete o[id];else o[id]=v;S.settings.badgePts=o;S.settings.u=Date.now();save();close();render();toast('Punkte gespeichert')};
+  s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const v=Math.round(toNum(new FormData(e.target).get('p')));if(!(v>=0))return bad(e.target.p);set(v===b.p?null:v)};
+  const d=s.querySelector('#bdef');if(d)d.onclick=()=>set(null)});
+}
 function celebrate(before){const after=stats(),nb=BADGES.filter(b=>b.ok(after)&&!b.ok(before));
  const nr=rewards().find(r=>after.points>=r.cost&&before.points<r.cost);
- if(nb.length)setTimeout(()=>toast(`${nb[0].e} Neues Abzeichen: ${nb[0].n}`),900);
+ if(nb.length)setTimeout(()=>toast(`${nb[0].e} ${nb[0].big?'Meilenstein geschafft':'Neues Abzeichen'}: ${nb[0].n} · +${bPts(nb[0])} Punkte`),900);
  else if(nr)setTimeout(()=>toast(`🎉 Genug Punkte für: ${nr.name}`),900);}
 
 function subHead(title,month){
@@ -732,7 +750,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.9</p>`;
+ <p class="small mute">Tracking · Version 0.10</p>`;
 }
 
 function trashItems(){
@@ -805,9 +823,9 @@ function sBody(){
  ${dateField()}<button class="btn full" style="--c:var(--body)">Speichern</button></form>`,s=>{
   const w=s.querySelector('[name=w]');w.select&&setTimeout(()=>w.select(),80);
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),d=f.get('date')||today(),wv=toNum(f.get('w')),bv=toNum(f.get('b'));
-   if(!(wv>0)&&!(bv>0))return bad(w);
+   if(!(wv>0)&&!(bv>0))return bad(w);const sb=stats();
    [['weight',wv],['waist',bv]].forEach(([t,v])=>{if(v>0){list(t).filter(x=>x.date===d).forEach(x=>{x.del=true;x.u=Date.now()});put({t,value:v,date:d})}});
-   close();toast('Gespeichert')}});
+   close();toast('Gespeichert');celebrate(sb)}});
 }
 function sFixed(id,preCat){
  const f=id?S.fixed[id]:null;let sel=f?f.cat:(preCat||'wohnen'),payer=f?(f.payer||0):0,bill=f?.bill||'m',term=f?.term||'monthly',notice=f?.notice||1,renew=f?.renew??12;
@@ -878,7 +896,7 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-toabo],[data-restore],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-toabo],[data-restore],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
@@ -891,6 +909,7 @@ document.addEventListener('click',e=>{
  if(g.dataset.by){bookYear=Math.min(+today().slice(0,4),bookYear+ +g.dataset.by);return render()}
  if(g.dataset.redeem)return sRedeem(g.dataset.redeem);
  if(g.dataset.rw)return sReward(g.dataset.rw);
+ if(g.dataset.badge)return sBadge(g.dataset.badge);
  if(g.dataset.toabo){close();return toAbo(g.dataset.toabo)}
  if(g.dataset.restore){const [k,id]=[g.dataset.restore.slice(0,1),g.dataset.restore.slice(2)];if(k==='e'){const x=S.entries[id];if(x){x.del=false;x.u=Date.now();save();render()}}else restoreFx(id);return toast('Wiederhergestellt')}
  if(g.dataset.edit){const x=S.entries[g.dataset.edit];if(!x)return;return x.t==='income'?sIncome(x.id):sExpense(x.id)}
