@@ -104,7 +104,7 @@ nav .brand{display:none}
 .kv4 .ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:108px;height:108px;min-height:0;border-radius:50%;background:var(--bg);padding:0;display:grid;place-items:center}
 .kv4 .ring svg{position:absolute;left:7px;top:7px;width:94px;height:94px;transform:rotate(-90deg)}
 .kv4 .ring b{font-size:22px;line-height:1}.kv4 .ring span{font-size:11px;display:block;text-align:center}
-.tag{font-style:normal;display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;margin-top:4px}
+.tag{font-style:normal;display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:9px;margin-top:4px}
 .tag.ok{background:color-mix(in srgb,var(--gym) 16%,transparent);color:var(--gym)}.tag.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}.tag.grey{background:var(--soft);color:var(--mute)}
 .alert{border:1.5px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--card));border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px}
 .mnav{display:flex;align-items:center;gap:4px}
@@ -283,7 +283,8 @@ function seed(){
 /* ---------- Auswertungen ---------- */
 const isSalary=e=>e.src?e.src!=='other':(!e.note||e.note==='Gehalt');
 const incLabel=e=>isSalary(e)?`${S.settings.people[e.person||0]} Gehalt`:(e.note||'Sonstige Einnahme');
-function fixedIn(ym){return Object.values(S.fixed).filter(f=>!f.del&&f.from<=ym&&(!f.to||f.to>=ym)&&!(f.cat==='abos'&&f.term==='fixed'&&f.renew===0&&f.end&&ymOf(f.end)<ym))}
+function fixedIn(ym){return Object.values(S.fixed).filter(f=>!f.del&&f.from<=ym&&(!f.to||f.to>=ym)&&!(aboEnd(f)&&ymOf(aboEnd(f))<ym))}
+function aboEnd(f){if(f.cat!=='abos'||f.term!=='fixed')return null;if(f.cancelled&&f.endsOn)return f.endsOn;if(f.renew===0&&f.end)return f.end;return null}
 function fin(ym){
  const inM=e=>ymOf(e.date)===ym;
  const inc=list('income').filter(inM),exp=list('expense').filter(inM),fx=fixedIn(ym);
@@ -426,9 +427,12 @@ function vCmp(){
 }
 
 const isAbo=f=>f.cat==='abos';
+const addM=(d,n)=>{const x=parse(d);const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return ymd(x)};
+function periodEnd(end,renew){const t=today();let n=0;if(!renew)return end;while(end<t&&n++<400)end=addM(end,renew);return end}
 function aboDeadline(f){
  if(f.term!=='fixed'||!f.end)return null;
- const t=today(),addM=(d,n)=>{const x=parse(d);const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return ymd(x)};
+ if(f.cancelled&&f.endsOn)return {end:f.endsOn,dl:null,days:dayNo(f.endsOn)-dayNo(today()),ends:true,cancelled:true};
+ const t=today();
  if(f.renew===0)return {end:f.end,dl:null,days:dayNo(f.end)-dayNo(t),ends:true};
  let end=f.end,n=0;const ren=f.renew||12,not=f.notice||1;
  while(addM(end,-not)<t&&n++<400)end=addM(end,ren);
@@ -438,6 +442,7 @@ function abos(ym){const l=fixedIn(ym).filter(isAbo).map(f=>({f,d:aboDeadline(f)}
 const fmtD=d=>parse(d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 function aboTag(x){const {f,d}=x;
  if(!d)return '<div><em class="tag ok">Monatlich kündbar</em></div>';
+ if(d.cancelled)return `<div><em class="tag ok">✓ Bereits gekündigt · endet am ${fmtD(d.end)}</em></div>`;
  if(d.ends)return `<div><em class="tag grey">Endet am ${fmtD(d.end)} · keine Kündigung nötig</em></div>`;
  if(d.days<=30)return `<div><em class="tag warn">Kündigen bis ${fmtD(d.dl)}</em></div>`;
  return `<div><em class="tag grey">Läuft bis ${fmtD(d.end)} · Frist ${f.notice||1} Mon.</em></div>`}
@@ -645,6 +650,7 @@ function sFixed(id,preCat){
    <label class="f"><span>Läuft bis (Ende der aktuellen Laufzeit)</span><input type="date" name="end" value="${f?.end||''}"></label>
    <div class="f" id="notF"><span>Kündigungsfrist</span><div class="chips">${[1,2,3,6].map(n=>chip('notice',n,notice,n===1?'1 Monat':n+' Monate')).join('')}</div></div>
    <div class="f"><span>Danach</span><div class="chips">${chip('renew',1,renew,'monatlich weiter')}${chip('renew',12,renew,'12 Monate weiter')}${chip('renew',24,renew,'24 Monate weiter')}${chip('renew',0,renew,'endet automatisch')}</div></div>
+ <label class="row" style="background:var(--soft);margin:-2px 0 14px;cursor:pointer;--c:var(--gym)"><input type="checkbox" name="cancelled" id="cxl" ${f?.cancelled?'checked':''} style="width:24px;height:24px;accent-color:var(--gym)"><span class="t"><b>Bereits gekündigt</b><span>Haken setzen, wenn die Kündigung raus ist</span></span></label>
    <p class="small" id="calc" style="background:color-mix(in srgb,var(--abo) 10%,transparent);border-radius:12px;padding:9px 12px;margin-top:-4px"></p>
   </div>
  </div>
@@ -653,9 +659,9 @@ function sFixed(id,preCat){
   const upd=()=>{const ab=sel==='abos';s.querySelectorAll('.abo').forEach(x=>x.hidden=!ab);s.querySelector('.fixonly').hidden=!(ab&&term==='fixed');
    if(!ab)bill='m';s.querySelector('#amtL').textContent=bill==='y'?'Betrag pro Jahr':'Betrag pro Monat';
    const c=s.querySelector('#calc'),end=s.querySelector('[name=end]').value;
-   s.querySelector('#notF').hidden=renew===0;
-   c.innerHTML=end&&renew===0?`Das Abo endet am <b>${fmtD(end)}</b> von selbst. Ab dem Folgemonat zählt es nicht mehr zu den Fixkosten.`:end?(()=>{const d=aboDeadline({term:'fixed',end,notice,renew});return `Die App rechnet: <b>kündigen bis ${fmtD(d.dl)}</b>. 30 Tage vorher erscheint ein Hinweis auf der Startseite.`})():'Trag das Laufzeitende ein, dann rechnet die App den letzten Kündigungstag aus.'};
-  upd();s.querySelector('[name=end]').oninput=upd;
+   s.querySelector('#notF').hidden=renew===0;const cx=s.querySelector('#cxl').checked;
+   c.innerHTML=end&&cx?`<b>Gekündigt.</b> Das Abo endet am <b>${fmtD(periodEnd(end,renew))}</b> und zählt danach nicht mehr zu den Fixkosten.`:end&&renew===0?`Das Abo endet am <b>${fmtD(end)}</b> von selbst. Ab dem Folgemonat zählt es nicht mehr zu den Fixkosten.`:end?(()=>{const d=aboDeadline({term:'fixed',end,notice,renew});return `Die App rechnet: <b>kündigen bis ${fmtD(d.dl)}</b>. 30 Tage vorher erscheint ein Hinweis auf der Startseite.`})():'Trag das Laufzeitende ein, dann rechnet die App den letzten Kündigungstag aus.'};
+  upd();s.querySelector('[name=end]').oninput=upd;s.querySelector('#cxl').onchange=upd;
   s.querySelector('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;sel=b.dataset.c;s.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b));upd()};
   s.querySelector('#pay').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;payer=+b.dataset.p;s.querySelectorAll('#pay button').forEach(x=>x.classList.toggle('on',x===b))};
   s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,v=b.dataset.v;if(g==='bill')bill=v;if(g==='term')term=v;if(g==='notice')notice=+v;if(g==='renew')renew=+v;
@@ -664,9 +670,10 @@ function sFixed(id,preCat){
    const ab=sel==='abos';if(ab&&term==='fixed'&&!fd.get('end')){const el=e.target.end;el.style.borderColor='var(--bad)';el.focus();return toast('Bitte das Laufzeitende eintragen')}
    const ym=ymOf(today());
    const money=f&&!(f.amount===(bill==='y'?a/12:a)&&(f.payer||0)===payer);
-   const extra=ab?{bill,yearAmt:bill==='y'?a:undefined,term,end:term==='fixed'?fd.get('end'):undefined,notice,renew}:{};
+   const cx=ab&&term==='fixed'&&!!fd.get('cancelled'),endV=fd.get('end');
+   const extra=ab?{bill,yearAmt:bill==='y'?a:undefined,term,end:term==='fixed'?endV:undefined,notice,renew,cancelled:cx||undefined,endsOn:cx?(f?.cancelled&&f.endsOn&&f.end===endV?f.endsOn:periodEnd(endV,renew)):undefined}:{};
    const base={name:fd.get('name').trim(),amount:bill==='y'?Math.round(a/12*100)/100:a,cat:sel,payer,...extra};
-   if(f&&!money){Object.assign(f,{bill:undefined,yearAmt:undefined,term:undefined,end:undefined},base,{u:Date.now()})} // nur Details geändert: gleicher Eintrag
+   if(f&&!money){Object.assign(f,{bill:undefined,yearAmt:undefined,term:undefined,end:undefined,cancelled:undefined,endsOn:undefined},base,{u:Date.now()})} // nur Details geändert: gleicher Eintrag
    else{
     if(f&&f.from<ym){f.to=addMonths(ym,-1);f.u=Date.now()} // Betrag geändert: Historie behalten, neue Version ab jetzt
     const nid=f&&f.from>=ym?f.id:uid();
