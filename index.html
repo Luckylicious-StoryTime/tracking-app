@@ -688,7 +688,7 @@ function vStudy(){
  const minM=Object.keys(sm).filter(d=>ymOf(d)===ym).reduce((a,d)=>a+sm[d],0);
  return demoBar()+head('Studium','Ein Tag zählt ab 30 Minuten')+
  `<button class="btn big-act" style="--c:var(--study);margin-bottom:14px" data-act="study">${ic('check')}${sm[t]?`Heute ${sm[t]} Minuten gelernt · ändern`:'Heute 30 Minuten gelernt'}</button>
- <div class="kv" style="margin-bottom:14px"><div><b>${okM}</b><span>Tage im ${mon}</span></div><div><b>${daysSoFar?pct(okM/daysSoFar):'–'}</b><span>der Tage bisher</span></div><div><b>${run}</b><span>Tage am Stück</span></div><div><b>${minM>=60?n1(minM/60).replace(',0','')+' Std':minM+' Min'}</b><span>Lernzeit im ${mon}</span></div></div>
+ <div class="kv" style="margin-bottom:14px"><div><b>${okM}</b><span>Tage im ${mon}</span></div><div><b>${pct(okM/new Date(+ym.slice(0,4),+ym.slice(5),0).getDate())}</b><span>des Monats</span></div><div><b>${run}</b><span>Tage am Stück</span></div><div><b>${minM>=60?n1(minM/60).replace(',0','')+' Std':minM+' Min'}</b><span>Lernzeit im ${mon}</span></div></div>
  <div class="duo"><div class="card" style="--c:var(--study);margin:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(ym)}</h2>${mnav('study',ym)}</div>${calendar(ym,new Set(Object.keys(sm)),'study')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag trägt 30 Minuten ein. Tipp auf einen eingetragenen Tag: Zeit ändern. Unter 30 Minuten ist der Tag nur hell gefärbt.</p></div>
  <div>${modules()}</div></div>`;
 }
@@ -760,7 +760,7 @@ function vRead(){
  const rm=readMin(),minM=[...set].filter(d=>ymOf(d)===ym).reduce((a,d)=>a+(rm[d]||15),0);
  return demoBar()+head('Lesen','Ein Tag zählt ab 15 Minuten')+
  `<button class="btn big-act" style="--c:var(--read);margin-bottom:14px" data-act="read">${ic('check')}${set.has(t)?`Heute ${rm[t]||15} Minuten gelesen · ändern`:'Heute 15 Minuten gelesen'}</button>
- <div class="kv" style="margin-bottom:14px"><div><b>${inM}</b><span>Tage im ${MON[+ym.slice(5)-1]}</span></div><div><b>${daysSoFar?pct(inM/daysSoFar):'–'}</b><span>der Tage bisher</span></div><div><b>${run}</b><span>Tage am Stück</span></div><div><b>${minM>=60?n1(minM/60).replace(',0','')+' Std':minM+' Min'}</b><span>Lesezeit im ${MON[+ym.slice(5)-1]}</span></div></div>
+ <div class="kv" style="margin-bottom:14px"><div><b>${inM}</b><span>Tage im ${MON[+ym.slice(5)-1]}</span></div><div><b>${pct(inM/new Date(+ym.slice(0,4),+ym.slice(5),0).getDate())}</b><span>des Monats</span></div><div><b>${run}</b><span>Tage am Stück</span></div><div><b>${minM>=60?n1(minM/60).replace(',0','')+' Std':minM+' Min'}</b><span>Lesezeit im ${MON[+ym.slice(5)-1]}</span></div></div>
  <div class="duo"><div class="card" style="--c:var(--read);margin:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(ym)}</h2>${mnav('read',ym)}</div>${calendar(ym,set,'read')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag trägt 15 Minuten ein. Tipp auf einen abgehakten Tag: Lesezeit ändern (30, 45, 60 Min …) oder entfernen. Je 15 Minuten gibt es einen Punkt.</p></div>
  <div>${shelf()}</div></div>`;
 }
@@ -849,7 +849,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.20</p>`;
+ <p class="small mute">Tracking · Version 0.21</p>`;
 }
 
 function trashItems(){
