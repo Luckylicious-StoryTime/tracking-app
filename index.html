@@ -749,7 +749,28 @@ function vGym(){
  <div class="split"><div class="card"><h2>Letzte 12 Wochen</h2>
   <div style="display:flex;align-items:flex-end;gap:6px;height:120px">${wk.map(w=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:4px;align-items:center"><span class="small mute">${w.n||''}</span><i style="display:block;width:100%;border-radius:6px;height:${Math.max(4,w.n/max*90)}%;background:${w.n>=g?'var(--gym)':'var(--soft)'}"></i></div>`).join('')}</div>
   <p class="small mute" style="margin:10px 0 0">Keine Serie, die auf null fällt: jede Woche zählt für sich.</p></div>
- <div class="card" style="--c:var(--gym)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(gymYM)}</h2>${mnav('gym',gymYM)}</div>${calendar(gymYM,set,'training')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag trägt nach, zweiter Tipp nimmt es zurück.</p></div></div>`;
+ <div class="card" style="--c:var(--gym)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(gymYM)}</h2>${mnav('gym',gymYM)}</div>${calendar(gymYM,set,'training')}<p class="small mute" style="margin:10px 0 0">Tipp auf einen Tag trägt nach, zweiter Tipp nimmt es zurück.</p></div></div>
+ ${stepCalc()}`;
+}
+const MET_WALK=[[2,2],[3.2,2.8],[4,3],[4.8,3.5],[5.6,4.3],[6.4,5],[7.2,7],[8,8.3],[9.7,9.8],[11,10.5]];
+function metFor(v){const t=MET_WALK;if(v<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(v<=t[i][0]){const[a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*(v-a)/(c-a)}return t[t.length-1][1]}
+function stepCalc(){
+ const W=series('weight'),st=S.settings,c=st.calc||{};
+ const kg=c.kg||(W.last?+W.last.y.toFixed(1):''),h=c.h||'',steps=c.steps||'',v=c.v||5;
+ const inp=(id,lab,val,ph,mode='decimal')=>`<label class="f" style="margin:0"><span>${lab}</span><input id="${id}" inputmode="${mode}" value="${val}" placeholder="${ph}" oninput="calcSteps()"></label>`;
+ return `<div class="card" style="--c:var(--gym);margin-top:14px"><h2>Kalorien-Rechner für Schritte</h2>
+ <div class="pair" style="margin-bottom:12px">${inp('cs','Schritte',steps,'z. B. 8000','numeric')}${inp('cv','Tempo (km/h)',n1(v),'5,0')}</div>
+ <div class="pair" style="margin-bottom:12px">${inp('ck','Gewicht (kg)',kg?n1(kg):'','z. B. 78')}${inp('ch','Größe (cm)',h,'z. B. 180','numeric')}</div>
+ <div class="chips" id="cvq" style="margin-bottom:14px">${[[3.5,'Gemütlich'],[5,'Normal'],[6,'Zügig'],[8,'Joggen']].map(([x,l])=>`<button type="button" onclick="document.getElementById('cv').value='${n1(x)}';calcSteps()">${l} ${n1(x)}</button>`).join('')}</div>
+ <div id="cres"></div>
+ <p class="small mute" style="margin:10px 0 0">Schrittlänge ≈ Größe × 0,415 (beim Joggen × 0,65). Rechnung: MET-Wert fürs Tempo × Gewicht × Stunden. „Zusätzlich“ zieht ab, was du in der Zeit auch im Sitzen verbraucht hättest. Grobe Schätzung, Abweichung ±20 %.</p></div>`;
+}
+function calcSteps(){
+ const g=id=>toNum((document.getElementById(id)||{}).value),steps=g('cs'),v=g('cv'),kg=g('ck'),h=g('ch'),o=document.getElementById('cres');if(!o)return;
+ const c={steps:steps||'',v:v||5,kg:kg||'',h:h||''};S.settings.calc=c;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(!(steps>0&&v>0&&kg>0)){o.innerHTML='<p class="small mute" style="margin:0">Schritte, Tempo und Gewicht eingeben.</p>';return}
+ const sl=(h>0?h:175)/100*(v>=7.5?.65:.415),km=steps*sl/1000,hrs=km/v,met=metFor(v),kcal=met*kg*hrs,net=(met-1)*kg*hrs;
+ o.innerHTML=`<div class="kv" style="margin:0"><div style="background:var(--soft)"><b style="color:var(--gym)">${n0(kcal)} kcal</b><span>insgesamt</span></div><div style="background:var(--soft)"><b>${n0(net)} kcal</b><span>zusätzlich</span></div><div style="background:var(--soft)"><b>${n1(km)} km</b><span>Strecke${h>0?'':' (bei 175 cm)'}</span></div><div style="background:var(--soft)"><b>${Math.round(hrs*60)} Min</b><span>Dauer · MET ${n1(met)}</span></div></div>`;
 }
 
 function vRead(){
@@ -849,7 +870,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.23</p>`;
+ <p class="small mute">Tracking · Version 0.24</p>`;
 }
 
 function trashItems(){
@@ -868,6 +889,7 @@ function render(){
  const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':a.id;
  $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>`<a href="#${x.id}" class="${x.id===navId?'on':''}" style="--c:${x.c}" ${x.id===navId?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`).join('');
  $('#main').innerHTML=VIEWS[view]?VIEWS[view]():VIEWS.home();
+ if(view==='training')calcSteps();
 }
 function route(){const h=location.hash.slice(1);view=VIEWS[h]?h:'home';render();window.scrollTo(0,0)}
 
