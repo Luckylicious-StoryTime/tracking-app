@@ -743,7 +743,7 @@ function vGym(){
  const set=dates('training'),done=set.has(today());
  const word=n=>n>=3?'Bonus':n>=2?'Gut':n>=1?'Geschafft':'Offen';
  const max=Math.max(3,...wk.map(w=>w.n));
- return demoBar()+head('Training','Ganzkörper-Zirkel · '+(g===1?'1× pro Woche zählt':g+'× pro Woche zählt'))+
+ return demoBar()+head('Training','Gym oder zu Hause, Hauptsache trainiert · '+(g===1?'1× pro Woche zählt':g+'× pro Woche zählt'))+
  `<button class="btn big-act" style="--c:var(--gym);margin-bottom:14px" data-act="gym">${done?ic('check')+'Heute erledigt':ic('check')+'Training erledigt'}</button>
  <div class="kv" style="margin-bottom:14px"><div><b>${thisW}×</b><span>Diese Woche · ${word(thisW)}</span></div><div><b>${got4} von 4</b><span>Wochen geschafft</span></div><div><b>${got12} von 12</b><span>Wochen geschafft</span></div><div><b>${[...set].filter(d=>ymOf(d)===ymOf(today())).length}×</b><span>Im ${MON[new Date().getMonth()]}</span></div></div>
  <div class="split"><div class="card"><h2>Letzte 12 Wochen</h2>
@@ -849,7 +849,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.21</p>`;
+ <p class="small mute">Tracking · Version 0.22</p>`;
 }
 
 function trashItems(){
