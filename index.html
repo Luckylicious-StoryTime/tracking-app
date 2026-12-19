@@ -556,7 +556,39 @@ function vFin(){
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
   <button data-act="expense" aria-label="Ausgabe eintragen" style="background:var(--bad);color:#fff;border-radius:var(--r);min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:600"><span style="font:700 56px/1 'Inter Tight',sans-serif">−</span>Ausgabe</button>
   <button data-act="income" aria-label="Einnahme eintragen" style="background:var(--gym);color:#fff;border-radius:var(--r);min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:600"><span style="font:700 56px/1 'Inter Tight',sans-serif">+</span>Einnahme</button>
- </div></div>`;
+ </div>${goalsCard()}</div>`;
+}
+const goals=()=>list('goal').sort((a,b)=>(a.saved>=a.target)-(b.saved>=b.target)||(a.date<b.date?-1:1));
+function goalsCard(){const l=goals();
+ return `<div class="sec" style="margin-top:22px">Sparziele</div>
+ ${l.map(g=>{const p=g.target?Math.min(1,g.saved/g.target):0,done=g.saved>=g.target;
+  return `<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b data-goal="${g.id}" role="button" tabindex="0" style="cursor:pointer;flex:1;font-size:16px">${done?'🎉 ':''}${esc(g.name)}</b><span class="mute small">${pct(p)}</span></div>
+  <div style="height:12px;border-radius:9px;background:var(--soft);overflow:hidden;margin:10px 0 8px"><i style="display:block;height:100%;width:${(p*100).toFixed(1)}%;background:var(--gym);border-radius:9px"></i></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="small"><b>${eur0.format(g.saved)}</b> <span class="mute">von ${eur0.format(g.target)}${done?' · erreicht':' · noch '+eur0.format(g.target-g.saved)}</span></span>
+  <button class="btn ghost" data-gadd="${g.id}" style="min-height:38px;padding:0 12px;font-size:14px;flex:none">${ic('plus')}Einzahlen</button></div></div>`}).join('')||'<p class="small mute" style="margin:0 0 10px">Noch kein Sparziel. Leg eins an, z. B. Urlaub oder neues Handy.</p>'}
+ <button class="btn ghost full" data-act="goal">${ic('plus')}Sparziel anlegen</button>`;
+}
+function sGoal(id){
+ const g=id?S.entries[id]:null;
+ sheet(sheetHead(g?'Sparziel bearbeiten':'Neues Sparziel')+`<form id="frm" style="--c:var(--gym)">
+ <label class="f"><span>Name vom Ziel</span><input name="name" value="${esc(g?.name||'')}" placeholder="z. B. Urlaub 2027" required ${g?'':'autofocus'}></label>
+ <label class="f"><span>Wie viel willst du sparen? (€)</span><input name="target" inputmode="decimal" value="${g?String(g.target).replace('.',','):''}" placeholder="2000" required></label>
+ <label class="f"><span>Schon gespart (€)</span><input name="saved" inputmode="decimal" value="${g?String(g.saved).replace('.',','):''}" placeholder="0"></label>
+ <button class="btn full" style="--c:var(--gym)">Speichern</button>${editBtns(id)}</form>`,s=>{
+  s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),t=toNum(fd.get('target')),v=fd.get('saved').trim()?toNum(fd.get('saved')):0;
+   if(!(t>0))return bad(e.target.target);if(!(v>=0))return bad(e.target.saved);
+   put({...(g||{}),t:'goal',name:fd.get('name').trim(),target:Math.round(t*100)/100,saved:Math.round(v*100)/100,date:g?.date||today()});close();toast('Sparziel gespeichert')}});
+}
+function sGoalAdd(id){
+ const g=S.entries[id];if(!g)return;
+ sheet(sheetHead(esc(g.name))+`<form id="frm" style="--c:var(--gym)">
+ <p class="small mute" style="margin-top:-4px">Bisher ${eur.format(g.saved)} von ${eur.format(g.target)} gespart.</p>
+ <label class="f"><span>Betrag (€)</span><input name="amt" inputmode="decimal" placeholder="100" required autofocus></label>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" class="btn ghost full" id="gout">Abheben</button><button class="btn full" style="--c:var(--gym)">Einzahlen</button></div></form>`,s=>{
+  const f=s.querySelector('#frm'),go=sign=>{const a=toNum(f.amt.value);if(!(a>0))return bad(f.amt);
+   const before=g.saved;g.saved=Math.max(0,Math.round((g.saved+sign*a)*100)/100);put(g);close();
+   toast(g.saved>=g.target&&before<g.target?`🎉 Sparziel erreicht: ${g.name}`:sign>0?`${eur.format(a)} eingezahlt`:`${eur.format(a)} abgehoben`)};
+  f.onsubmit=e=>{e.preventDefault();go(1)};s.querySelector('#gout').onclick=()=>go(-1)});
 }
 function entryRows(rows){
  let last='',items='';
@@ -871,13 +903,13 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.25</p>`;
+ <p class="small mute">Tracking · Version 0.26</p>`;
 }
 
 function trashItems(){
  const lim=Date.now()-60*864e5;
- const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&['expense','income','weight','waist'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
-  s:fmtDay(x.date),a:x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
+ const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&['expense','income','weight','waist','goal'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='goal'?'Sparziel · '+x.name:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
+  s:fmtDay(x.date),a:x.t==='goal'?eur.format(x.saved)+' von '+eur.format(x.target):x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
  const f=Object.values(S.fixed).filter(x=>x.ended&&x.ended>lim&&(x.del||x.to)).map(x=>({k:'f',id:x.id,u:x.ended,b:x.name,s:x.cat==='abos'?'Abo beendet':'Fixkosten beendet',a:eur.format(x.amount)}));
  return [...e,...f].sort((a,b)=>b.u-a.u).slice(0,40);
 }
@@ -1012,7 +1044,7 @@ function toggleDay(t,d){
  else{const b=stats();put({t,date:d});toast(t==='read'?`15 Min eingetragen · +${S.settings.ptsRead} Punkt${S.settings.ptsRead===1?'':'e'} · Länger? Nochmal tippen`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}
 }
 function act(a){
- if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a==='reward')sReward();else if(a==='game')sGame();else if(a==='book')sBook();else if(a.startsWith('abo:'))sFixed(a.slice(4));
+ if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a==='reward')sReward();else if(a==='game')sGame();else if(a==='book')sBook();else if(a==='goal')sGoal();else if(a.startsWith('abo:'))sFixed(a.slice(4));
  else if(a==='gym'){if(dates('training').has(today()))toggleDay('training',today());else{const b=stats();put({t:'training',date:today()});const n=weeksBack(1)[0].n;toast(n>=S.settings.goal?`Stark! ${n}× diese Woche · +${S.settings.ptsGym} Punkte`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}}
  else if(a==='read')toggleDay('read',today());
  else if(a==='study')toggleDay('study',today());
@@ -1021,7 +1053,7 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
@@ -1036,6 +1068,8 @@ document.addEventListener('click',e=>{
  if(g.dataset.rw)return sReward(g.dataset.rw);
  if(g.dataset.badge)return sBadge(g.dataset.badge);
  if(g.dataset.mod)return sModule(g.dataset.mod);
+ if(g.dataset.goal)return sGoal(g.dataset.goal);
+ if(g.dataset.gadd)return sGoalAdd(g.dataset.gadd);
  if(g.dataset.toabo){close();return toAbo(g.dataset.toabo)}
  if(g.dataset.restore){const [k,id]=[g.dataset.restore.slice(0,1),g.dataset.restore.slice(2)];if(k==='e'){const x=S.entries[id];if(x){x.del=false;x.u=Date.now();save();render()}}else restoreFx(id);return toast('Wiederhergestellt')}
  if(g.dataset.edit){const x=S.entries[g.dataset.edit];if(!x)return;return x.t==='income'?sIncome(x.id):sExpense(x.id)}
