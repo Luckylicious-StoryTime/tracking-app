@@ -234,7 +234,14 @@ x:'<path d="M6 6l12 12M18 6 6 18"/>',
 trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 left:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 5 7 7-7 7"/>',
 coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1-1.8 2.5-1.8s2.5.7 2.5 1.8-1 1.5-2.5 1.8-2.5.8-2.5 1.9 1 1.8 2.5 1.8 2.5-.8 2.5-1.8"/>',
-tape:'<circle cx="10" cy="12" r="7"/><circle cx="10" cy="12" r="2"/><path d="M17 12h4v6h-4"/>'
+tape:'<circle cx="10" cy="12" r="7"/><circle cx="10" cy="12" r="2"/><path d="M17 12h4v6h-4"/>',
+drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',leaf:'<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19 13 11"/>',
+moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',run:'<circle cx="14" cy="4.5" r="1.8"/><path d="m8 21 3-6 3 2v5M6 12l3-4 4 1 3 4 3 1"/>',
+star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',coffee:'<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
+pill:'<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="m9.5 9.5 5 5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+hash:'<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',chart:'<path d="M4 19h16"/><path d="m5 15 4-5 4 3 6-7"/>'
 };
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -394,7 +401,7 @@ function vHome(){
   <div><div class="big">${stM} ${stM===1?'Tag':'Tage'}</div><div class="note">${modA.length?modA.length+' Module offen':'Ab 30 Minuten zählt der Tag'}</div></div>
   <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${(smh[addDays(t,i-13)]||0)>=30?'on':''}"></i>`).join('')}</div></a>
  </div>
- <div class="sec">Heute</div><div class="today">${todo.map(x=>`<button class="row ${x.done?'done':''}" style="--c:${x.c}" data-act="${x.act}"><span class="ic">${ic(x.i)}</span><span class="t"><b>${x.b}</b><span>${x.s}</span></span><span class="chk">${x.done?ic('check'):''}</span></button>`).join('')}</div>
+ <div class="sec">Heute</div><div class="today">${todo.map(x=>`<button class="row ${x.done?'done':''}" style="--c:${x.c}" data-act="${x.act}"><span class="ic">${ic(x.i)}</span><span class="t"><b>${x.b}</b><span>${x.s}</span></span><span class="chk">${x.done?ic('check'):''}</span></button>`).join('')}${trTodayRows()}</div>
  <div class="sec">Schnell eintragen</div>
  <div class="quick">
   <button data-act="expense" style="--c:var(--fin)"><span>${ic('minus')}</span>Ausgabe</button>
@@ -431,7 +438,7 @@ function stats(){
  const sm=studyMin(),sDays=Object.keys(sm).filter(d=>sm[d]>=30).sort(),studyMins=Object.values(sm).reduce((a,v)=>a+v,0),studyPtsSum=Object.values(sm).reduce((a,v)=>a+studyPts(v),0);
  let studyRun=0;{let r2=0,pv=null;sDays.forEach(d=>{r2=pv&&addDays(pv,1)===d?r2+1:1;studyRun=Math.max(studyRun,r2);pv=d})}
  const modulesDone=list('module').filter(m=>m.status==='done').length;
- const base=g.size*st.ptsGym+readBlocks*st.ptsRead+studyPtsSum+modulesDone*(st.ptsModule??25);
+ const base=g.size*st.ptsGym+readBlocks*st.ptsRead+studyPtsSum+modulesDone*(st.ptsModule??25)+trPoints();
  const byM={};r.forEach(d=>byM[ymOf(d)]=(byM[ymOf(d)]||0)+1);
  const cur=ymOf(today()),perfect=Object.entries(byM).some(([m,n])=>m<cur&&n>=new Date(+m.slice(0,4),+m.slice(5),0).getDate());
  const weeks=new Set([...g].map(monday)),all=[...g,...r].sort();
@@ -945,9 +952,181 @@ function sBook(id){
    close();toast(done&&!wasDone?'📚 Glückwunsch, fertig gelesen!':'Gespeichert');celebrate(bb)}});
 }
 
+/* ---------- Eigene Tracker ---------- */
+const TR_IC=['check','drop','leaf','moon','heart','run','music','star','pen','sun','coffee','pill'];
+const TR_COL=['#1f8fd1','#14b8a6','#1fa463','#e8930c','#e0464b','#c8457f','#8a4fd8','#4b56d2'];
+const TR_KIND={check:{n:'Abhaken',d:'Ja oder nein pro Tag, wie Training',i:'check'},time:{n:'Zeit',d:'Minuten pro Tag, wie Lesen oder Studium',i:'clock'},count:{n:'Anzahl',d:'Zählen, z. B. Gläser, Seiten, Liegestütze',i:'hash'},value:{n:'Messwert',d:'Eine Zahl mit Einheit, als Kurve, wie Gewicht',i:'chart'}};
+const TR_TPL=[
+ {e:'💧',name:'Wasser trinken',kind:'count',unit:'Gläser',target:8,freq:0,icon:'drop',color:'#1f8fd1',pts:1},
+ {e:'🧘',name:'Meditieren',kind:'time',target:10,freq:5,icon:'leaf',color:'#14b8a6',pts:1},
+ {e:'🚶',name:'Spaziergang',kind:'check',freq:3,icon:'run',color:'#1fa463',pts:1},
+ {e:'😴',name:'Schlaf',kind:'value',unit:'Std',freq:-1,icon:'moon',color:'#8a4fd8',pts:0},
+ {e:'🍬',name:'Kein Zucker',kind:'check',freq:0,icon:'star',color:'#e0464b',pts:1},
+ {e:'💪',name:'Liegestütze',kind:'count',unit:'Stück',target:20,freq:3,icon:'heart',color:'#e8930c',pts:1}];
+let trId=null,trYM=ymOf(today());
+const nX=v=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:2}).format(v);
+const trackers=()=>list('tracker').sort((a,b)=>(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:a.u-b.u);
+function tLogs(id){const m={};list('tlog').forEach(e=>{if(e.tr===id&&(!m[e.date]||e.u>m[e.date].u))m[e.date]=e});return m}
+const tTarget=tr=>tr.kind==='time'?(tr.target||15):tr.kind==='count'?(tr.target||1):1;
+function tDone(tr,v){if(v==null)return false;if(tr.kind==='value')return true;return v>=tTarget(tr)}
+const tPart=(tr,v)=>v>0&&!tDone(tr,v);
+const daysIn=ym=>new Date(+ym.slice(0,4),+ym.slice(5),0).getDate();
+function tWeek(tr,L,mon){let n=0;for(let i=0;i<7;i++){const e=L[addDays(mon,i)];if(e&&tDone(tr,e.val))n++}return n}
+function tRun(tr,L){const t=today();let n=0;
+ if(tr.freq>0){let w=monday(t);if(tWeek(tr,L,w)<tr.freq)w=addDays(w,-7);while(n<500&&tWeek(tr,L,w)>=tr.freq){n++;w=addDays(w,-7)}return n}
+ let d=L[t]&&tDone(tr,L[t].val)?t:addDays(t,-1);while(n<5000&&L[d]&&tDone(tr,L[d].val)){n++;d=addDays(d,-1)}return n}
+function trPoints(){let p=0;trackers().forEach(tr=>{if(!tr.pts)return;const L=tLogs(tr.id);Object.values(L).forEach(e=>{if(tDone(tr,e.val))p+=tr.pts})});return p}
+function tGoalText(tr){
+ const f=tr.freq>0?`${tr.freq}× pro Woche`:tr.freq===0?'jeden Tag':'';
+ if(tr.kind==='time')return `Tag zählt ab ${tTarget(tr)} Min`+(f?' · '+f:'');
+ if(tr.kind==='count')return `Ziel ${tTarget(tr)} ${esc(tr.unit||'')} am Tag`+(tr.freq>0?' · '+f:'');
+ if(tr.kind==='value')return esc(tr.unit||'Zahl')+(f?' · '+f:'');
+ return f||'ohne Ziel';
+}
+function tSummary(tr){
+ const L=tLogs(tr.id),t=today(),v=L[t]?.val,ym=ymOf(t),dm=Object.keys(L).filter(d=>ymOf(d)===ym&&tDone(tr,L[d].val)).length;
+ if(tr.kind==='count')return `Heute ${nX(v||0)} von ${tTarget(tr)}`;
+ if(tr.kind==='time'&&v)return `Heute ${v} Min`;
+ if(tr.kind==='value'){const k=Object.keys(L).sort().pop();return k?`Zuletzt ${nX(L[k].val)} ${esc(tr.unit||'')}`:'Noch kein Wert'}
+ if(tr.freq>0)return `${tWeek(tr,L,monday(t))}× diese Woche`;
+ return `${dm} ${dm===1?'Tag':'Tage'} im ${MON[+ym.slice(5)-1]}`;
+}
+const trBadge=(tr,sz=40)=>`<span style="flex:none;width:${sz}px;height:${sz}px;border-radius:12px;display:grid;place-items:center;background:${tr.color};color:#fff"><span style="width:${Math.round(sz*.55)}px;height:${Math.round(sz*.55)}px;display:block">${ic(tr.icon||'check')}</span></span>`;
+function trackersCard(){
+ const l=trackers(),have=new Set(l.map(x=>x.name.toLowerCase()));
+ const tpl=TR_TPL.map((x,i)=>({...x,i})).filter(x=>!have.has(x.name.toLowerCase()));
+ return `<div class="card"><h2>Eigene Tracker</h2><p class="small mute" style="margin-top:-6px">${l.length?'Tipp öffnet den Tracker mit Kalender und Verlauf.':'Lege selbst fest, was du tracken willst und wie: abhaken, Zeit, Anzahl oder Messwert.'}</p>
+ ${l.length?`<div class="list" style="background:var(--bg);margin:0 0 12px">${l.map(tr=>`<a class="li" href="#t-${tr.id}" style="color:inherit;text-decoration:none">${trBadge(tr)}<div class="d"><b style="font-weight:600">${esc(tr.name)}</b><span>${TR_KIND[tr.kind].n} · ${tGoalText(tr)}</span></div><span class="small" style="color:${tr.color};font-weight:600;text-align:right;max-width:110px">${tSummary(tr)}</span></a>`).join('')}</div>`:''}
+ <button class="btn full" data-act="tracker">${ic('plus')}Neuen Tracker anlegen</button>
+ ${tpl.length?`<div class="sec" style="margin-top:16px">Vorlagen zum schnellen Start</div><div class="chips">${tpl.map(x=>`<button data-tpl="${x.i}">${x.e} ${esc(x.name)}</button>`).join('')}</div>`:''}</div>`;
+}
+function trCal(tr,ym,L){
+ const first=parse(ym+'-01'),days=daysIn(ym),off=(first.getDay()+6)%7,t=today();
+ let h=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(off);
+ for(let i=1;i<=days;i++){const d=`${ym}-${pad(i)}`,e=L[d],v=e?.val;const cls=e?(tDone(tr,v)?'on':tPart(tr,v)?'part':''):'';
+  const sm=e&&tr.kind!=='check'?`<small style="display:block;font-size:10px;font-weight:600;opacity:.9">${tr.kind==='time'?v+'′':nX(v)}</small>`:'';
+  h+=`<button class="${cls} ${d===t?'td':''}" data-td="${d}" ${d>t?'disabled':''} aria-label="${i}. ${MON[first.getMonth()]}${e?', '+nX(v):''}"><span style="line-height:1">${i}${sm}</span></button>`}
+ return `<div class="cal">${h}</div>`;
+}
+function vTracker(){
+ const tr=S.entries[trId];if(!tr||tr.del)return vSet();
+ const c=tr.color,t=today(),ym=trYM,L=tLogs(tr.id),v=L[t]?.val,mon=MON[+ym.slice(5)-1];
+ const inM=Object.keys(L).filter(d=>ymOf(d)===ym),doneM=inM.filter(d=>tDone(tr,L[d].val)).length,run=tRun(tr,L);
+ const soFar=ym===ymOf(t)?+t.slice(8):daysIn(ym),u=esc(tr.unit||'');
+ let actH='',kv=[],extra='';
+ if(tr.kind==='count')actH=`<div style="display:flex;gap:10px;margin-bottom:14px"><button class="btn" style="min-height:72px;width:72px;border-radius:20px;background:var(--soft);color:var(--ink);font-size:30px" data-tc="-1" aria-label="Eins weniger">−</button>
+  <button class="btn" style="flex:1;min-height:72px;border-radius:20px;flex-direction:column;gap:0" data-td="${t}"><b style="font:700 26px 'Inter Tight',sans-serif">${nX(v||0)} / ${tTarget(tr)}</b><span style="font-size:13px;opacity:.9">${u||'heute'} heute${tDone(tr,v)?' · geschafft ✓':''}</span></button>
+  <button class="btn" style="min-height:72px;width:72px;border-radius:20px;font-size:30px" data-tc="1" aria-label="Eins mehr">+</button></div>`;
+ else actH=`<button class="btn big-act" style="margin-bottom:14px" data-tq="${tr.id}">${ic(tr.kind==='value'?'plus':'check')}${tr.kind==='check'?(v?'Heute erledigt':'Heute erledigt?'):tr.kind==='time'?(v?`Heute ${v} Minuten · ändern`:`Heute ${tTarget(tr)} Minuten eintragen`):(v!=null?`Heute ${nX(v)} ${u} · ändern`:'Wert eintragen')}</button>`;
+ if(tr.kind==='value'){
+  const raw=Object.keys(L).sort().map(d=>({x:dayNo(d),y:L[d].val,date:d}));
+  const avg=raw.map(p=>{const w=raw.filter(q=>q.x<=p.x&&q.x>p.x-7);return {x:p.x,y:w.reduce((s,q)=>s+q.y,0)/w.length}});
+  const ys=raw.map(p=>p.y),last=raw[raw.length-1],l7=raw.filter(p=>p.x>dayNo(t)-7);
+  kv=[[last?nX(last.y)+' '+u:'–','Zuletzt'],[l7.length?nX(Math.round(l7.reduce((s,p)=>s+p.y,0)/l7.length*10)/10)+' '+u:'–','Ø letzte 7 Tage'],[ys.length?nX(Math.min(...ys)):'–','Tiefster Wert'],[ys.length?nX(Math.max(...ys)):'–','Höchster Wert']];
+  extra=`<div class="card"><h2>Verlauf</h2>${line(raw,avg,{color:c,unit:tr.unit||''})}</div>`;
+ }else{
+  kv=[[doneM,`Tage geschafft im ${mon}`],tr.freq>0?[`${tWeek(tr,L,monday(t))} von ${tr.freq}`,'diese Woche']:[pct(doneM/daysIn(ym)),'des Monats'],[run,tr.freq>0?'Wochen am Stück':'Tage am Stück']];
+  if(tr.kind==='time'){const m=inM.reduce((a,d)=>a+L[d].val,0);kv.push([m>=60?n1(m/60).replace(',0','')+' Std':m+' Min',`Zeit im ${mon}`])}
+  else if(tr.kind==='count'){const s=inM.reduce((a,d)=>a+L[d].val,0);kv.push([nX(Math.round(s/soFar*10)/10),'Ø pro Tag'])}
+  else kv.push([Object.values(L).filter(e=>tDone(tr,e.val)).length,'Tage insgesamt']);
+ }
+ const hint=tr.kind==='check'?'Tipp auf einen Tag hakt ihn ab, zweiter Tipp nimmt es zurück.':tr.kind==='value'?'Tipp auf einen Tag: Wert nachtragen oder ändern.':'Kräftig = geschafft, hell = angefangen. Tipp auf einen Tag: Wert nachtragen oder ändern.';
+ return demoBar()+head(esc(tr.name),TR_KIND[tr.kind].n+' · '+tGoalText(tr)+(tr.pts?` · ${tr.pts} Punkt${tr.pts===1?'':'e'} pro Tag`:''),`<button class="mnav" data-tedit="${tr.id}" aria-label="Tracker bearbeiten" style="width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center"><span style="width:20px;height:20px;display:block">${ic('pen')}</span></button>`)+
+ `<div style="--c:${c}">${actH}
+ <div class="kv" style="margin-bottom:14px">${kv.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
+ <div class="duo"><div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${monthName(ym)}</h2>${mnav('tr',ym)}</div>${trCal(tr,ym,L)}<p class="small mute" style="margin:10px 0 0">${hint}</p></div>
+ <div>${extra}<button class="btn ghost full" data-tedit="${tr.id}">${ic('pen')}Tracker bearbeiten</button>
+ <a class="btn ghost full" href="#einstellungen" style="margin-top:10px;text-decoration:none">Alle eigenen Tracker</a></div></div></div>`;
+}
+function tSet(tr,d,v,silent){
+ const before=stats(),L=tLogs(tr.id),old=L[d]?.val;
+ list('tlog').filter(e=>e.tr===tr.id&&e.date===d).forEach(e=>{e.del=true;e.u=Date.now()});
+ if(v!=null&&!(tr.kind!=='value'&&v<=0))put({t:'tlog',tr:tr.id,date:d,val:v});else{save();render()}
+ if(silent)return;
+ const now=tDone(tr,v),was=tDone(tr,old),p=tr.pts?` · +${tr.pts} Punkt${tr.pts===1?'':'e'}`:'';
+ if(now&&!was)toast(tr.kind==='count'?`🎉 Ziel erreicht: ${nX(v)} ${tr.unit||''}${p}`:tr.kind==='value'?`${nX(v)} ${tr.unit||''} eingetragen${p}`:`${tr.name} ${tr.kind==='time'?v+' Min ':''}eingetragen${p}`);
+ else if(!now&&was)toast(`${tr.name}: ${fmtDay(d)} entfernt`,'Rückgängig',()=>tSet(tr,d,old,true));
+ else if(tr.kind==='count')toast(`${nX(v||0)} von ${tTarget(tr)} ${tr.unit||''}`);
+ else if(tr.kind==='time'&&v)toast(`${v} Minuten · ab ${tTarget(tr)} zählt der Tag`);
+ celebrate(before);
+}
+function sTrDay(tr,d){
+ const L=tLogs(tr.id),cur=L[d]?.val,c=tr.color;
+ if(tr.kind==='time'){const def=cur||tTarget(tr),opts=[...new Set([5,10,15,20,30,45,60,90,120,def])].sort((a,b)=>a-b);
+  return sheet(sheetHead(`${esc(tr.name)} · ${fmtDay(d)}`)+`<p class="mute" style="margin-top:0">Wie viele Minuten? Ab ${tTarget(tr)} Minuten zählt der Tag.</p>
+  <div class="chips" style="--c:${c};margin-bottom:16px" id="mins">${opts.map(n=>`<button type="button" data-min="${n}" class="${n===def?'on':''}">${n>=60&&n%30===0?n1(n/60).replace(',0','')+' Std':n+' Min'}</button>`).join('')}</div>
+  <div class="stack"><button class="btn full" style="--c:${c}" id="ts">Speichern</button>${cur?'<button class="btn ghost full" id="tx" style="color:var(--bad)">Eintrag entfernen</button>':''}</div>`,s=>{
+   let m=def;s.querySelector('#mins').onclick=e=>{const b=e.target.closest('[data-min]');if(!b)return;m=+b.dataset.min;s.querySelectorAll('#mins button').forEach(x=>x.classList.toggle('on',x===b))};
+   s.querySelector('#ts').onclick=()=>{close();tSet(tr,d,m)};const x=s.querySelector('#tx');if(x)x.onclick=()=>{close();tSet(tr,d,null)}})}
+ sheet(sheetHead(`${esc(tr.name)} · ${fmtDay(d)}`)+`<form id="frm" style="--c:${c}">
+ <label class="f"><span>${tr.kind==='count'?'Anzahl':'Wert'}${tr.unit?' ('+esc(tr.unit)+')':''}</span>
+ ${tr.kind==='count'?`<div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-st="-1" style="width:64px;font-size:26px">−</button><input name="v" class="amount" inputmode="numeric" value="${cur!=null?nX(cur):''}" placeholder="0" style="text-align:center"><button type="button" class="btn" data-st="1" style="width:64px;font-size:26px">+</button></div>`:`<input name="v" class="amount" inputmode="decimal" value="${cur!=null?nX(cur).replace(/\./g,''):''}" placeholder="0" autofocus>`}</label>
+ ${tr.kind==='count'?`<p class="small mute" style="margin-top:-4px">Ziel: ${tTarget(tr)} ${esc(tr.unit||'')} am Tag</p>`:''}
+ <div class="stack"><button class="btn full" style="--c:${c}">Speichern</button>${cur!=null?'<button type="button" class="btn ghost full" id="tx" style="color:var(--bad)">Eintrag entfernen</button>':''}</div></form>`,s=>{
+  const inp=s.querySelector('[name=v]');
+  s.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const n=toNum(inp.value);inp.value=nX(Math.max(0,(isFinite(n)?n:0)+ +b.dataset.st))});
+  s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const n=toNum(inp.value);if(!isFinite(n)||(tr.kind==='count'&&n<0))return bad(inp);close();tSet(tr,d,tr.kind==='count'?Math.round(n):n)};
+  const x=s.querySelector('#tx');if(x)x.onclick=()=>{close();tSet(tr,d,null)}});
+}
+function tQuick(tr,d=today()){
+ const v=tLogs(tr.id)[d]?.val;
+ if(tr.kind==='check')return tSet(tr,d,v?null:1);
+ if(tr.kind==='count')return tSet(tr,d,(v||0)+1);
+ if(tr.kind==='time'&&!v)return tSet(tr,d,tTarget(tr));
+ sTrDay(tr,d);
+}
+function sTracker(id,tpl){
+ const x=id?S.entries[id]:null,o={kind:'check',icon:'check',color:TR_COL[0],freq:0,pts:1,home:true,...(tpl||{}),...(x||{})};
+ const freqs=[[0,'Jeden Tag'],[1,'1× pro Woche'],[2,'2× pro Woche'],[3,'3× pro Woche'],[5,'5× pro Woche'],[-1,'Kein Ziel']];
+ sheet(sheetHead(x?'Tracker bearbeiten':'Neuer Tracker')+`<form id="frm">
+ <label class="f"><span>Name</span><input name="name" value="${esc(o.name||'')}" placeholder="z. B. Wasser trinken" autocomplete="off" ${x||tpl?'':'autofocus'}></label>
+ <div class="f"><span>Symbol und Farbe</span><div id="ics" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${TR_IC.map(n=>`<button type="button" data-i="${n}" aria-label="${n}" style="width:40px;height:40px;border-radius:11px;display:grid;place-items:center"><span style="width:22px;height:22px;display:block">${ic(n)}</span></button>`).join('')}</div>
+ <div id="cols" style="display:flex;gap:10px;flex-wrap:wrap;padding-left:4px">${TR_COL.map(c=>`<button type="button" data-c="${c}" aria-label="Farbe" style="width:32px;height:32px;border-radius:50%;background:${c}"></button>`).join('')}</div></div>
+ <div class="f"><span>Wie willst du tracken?</span><div id="kinds">${Object.entries(TR_KIND).map(([k,v])=>`<button type="button" data-k="${k}" style="display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;margin-bottom:6px;width:100%;text-align:left" ${x&&x.kind!==k?'disabled':''}><span class="ki" style="flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center"><span style="width:20px;height:20px;display:block">${ic(v.i)}</span></span><span><b style="display:block;font-weight:600">${v.n}</b><span class="small mute">${v.d}</span></span></button>`).join('')}</div>${x?'<p class="small mute" style="margin:2px 0 0">Die Art lässt sich nach dem Anlegen nicht mehr ändern.</p>':''}</div>
+ <div class="pair" id="ut"><label class="f" id="fu"><span>Einheit</span><input name="unit" value="${esc(o.unit||'')}" placeholder="z. B. Gläser"></label><label class="f" id="ft"><span id="ftl">Ziel pro Tag</span><input name="target" inputmode="numeric" value="${o.target||''}"></label></div>
+ <div class="f"><span id="fql">Wann ist es geschafft?</span><div class="chips" id="fq">${freqs.map(([n,l])=>`<button type="button" data-q="${n}">${l}</button>`).join('')}</div></div>
+ <div class="pair"><label class="f"><span id="fpl">Punkte pro geschafftem Tag</span><input name="pts" inputmode="numeric" value="${o.pts??0}"></label><label class="f"><span>Auf der Startseite</span><select name="home"><option value="1" ${o.home!==false?'selected':''}>In „Heute“ zeigen</option><option value="0" ${o.home===false?'selected':''}>Nicht zeigen</option></select></label></div>
+ <button class="btn full" id="tsv">${x?'Speichern':'Tracker anlegen'}</button>
+ ${x?`<button type="button" class="btn ghost full" id="tdel" style="margin-top:10px;color:var(--bad)">${ic('trash')}Tracker löschen</button>`:''}</form>`,s=>{
+  const upd=()=>{
+   s.querySelector('#frm').style.setProperty('--c',o.color);s.querySelector('#tsv').style.background=o.color;
+   s.querySelectorAll('#ics button').forEach(b=>{const on=b.dataset.i===o.icon;b.style.background=on?o.color:'var(--soft)';b.style.color=on?'#fff':'var(--ink)'});
+   s.querySelectorAll('#cols button').forEach(b=>b.style.boxShadow=b.dataset.c===o.color?`0 0 0 3px var(--card),0 0 0 5px ${o.color}`:'none');
+   s.querySelectorAll('#kinds button').forEach(b=>{const on=b.dataset.k===o.kind;b.style.background=on?`color-mix(in srgb,${o.color} 12%,transparent)`:'var(--soft)';b.style.boxShadow=on?`inset 0 0 0 2px ${o.color}`:'none';b.style.opacity=b.disabled?.45:1;const k=b.querySelector('.ki');k.style.background=on?o.color:'var(--card)';k.style.color=on?'#fff':'var(--mute)'});
+   s.querySelectorAll('#fq button').forEach(b=>b.classList.toggle('on',+b.dataset.q===o.freq));
+   const k=o.kind;s.querySelector('#fu').style.display=k==='count'||k==='value'?'':'none';s.querySelector('#ft').style.display=k==='count'||k==='time'?'':'none';
+   s.querySelector('#ut').style.display=k==='check'?'none':'';s.querySelector('#ut').style.gridTemplateColumns=k==='time'||k==='value'?'1fr':'';
+   s.querySelector('#ftl').textContent=k==='time'?'Tag zählt ab (Minuten)':'Ziel pro Tag';
+   const tg=s.querySelector('[name=target]');tg.placeholder=k==='time'?'15':'8';
+   s.querySelector('#fql').textContent=k==='value'?'Wie oft willst du messen?':'Wann ist es geschafft?';
+   s.querySelector('#fpl').textContent=k==='value'?'Punkte pro Eintrag':'Punkte pro geschafftem Tag';
+  };upd();
+  s.querySelector('#ics').onclick=e=>{const b=e.target.closest('[data-i]');if(b){o.icon=b.dataset.i;upd()}};
+  s.querySelector('#cols').onclick=e=>{const b=e.target.closest('[data-c]');if(b){o.color=b.dataset.c;upd()}};
+  s.querySelector('#kinds').onclick=e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled){o.kind=b.dataset.k;upd()}};
+  s.querySelector('#fq').onclick=e=>{const b=e.target.closest('[data-q]');if(b){o.freq=+b.dataset.q;upd()}};
+  s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const g=n=>s.querySelector(`[name=${n}]`);
+   const name=g('name').value.trim();if(!name){g('name').focus();return toast('Bitte einen Namen eingeben')}
+   let target=null;if(o.kind==='time'||o.kind==='count'){target=Math.round(toNum(g('target').value||(o.kind==='time'?'15':'1')));if(!(target>0))return bad(g('target'))}
+   const pts=Math.round(toNum(g('pts').value||'0'));if(!(pts>=0))return bad(g('pts'));
+   const nid=x?x.id:uid();
+   put({...(x||{}),id:nid,t:'tracker',name,icon:o.icon,color:o.color,kind:o.kind,unit:o.kind==='count'||o.kind==='value'?g('unit').value.trim():'',target,freq:o.freq,pts,home:g('home').value==='1',date:x?.date||today()});
+   close();toast(x?'Gespeichert':`Tracker „${name}“ angelegt`);if(!x)location.hash='#t-'+nid};
+  const dl=s.querySelector('#tdel');if(dl)dl.onclick=()=>{close();location.hash='#einstellungen';remove(x.id,`Tracker „${x.name}“ gelöscht`)};
+ });
+}
+function trTodayRows(){
+ const t=today();
+ return trackers().filter(tr=>tr.home!==false).map(tr=>{
+  const L=tLogs(tr.id),v=L[t]?.val,done=tDone(tr,v),u=esc(tr.unit||'');
+  const sub=tr.kind==='count'?`${nX(v||0)} von ${tTarget(tr)} ${u}`:tr.kind==='time'?(v?`Heute ${v} Min · Tipp zum Ändern`:`Ab ${tTarget(tr)} Minuten`):tr.kind==='value'?(v!=null?`Heute ${nX(v)} ${u}`:'Heute noch kein Wert'):tr.freq>0?`${tWeek(tr,L,monday(t))} von ${tr.freq} diese Woche`:(done?'Heute erledigt':'Heute noch offen');
+  const btn=tr.kind==='count'?`<button data-tq="${tr.id}" aria-label="Eins mehr" style="flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center"><span style="width:18px;height:18px;display:block">${ic('plus')}</span></button>`:`<button class="chk" data-tq="${tr.id}" aria-label="${esc(tr.name)} eintragen" style="width:34px;height:34px">${done?ic('check'):tr.kind==='value'?'<span style="width:16px;height:16px;display:block;color:var(--c)">'+ic('plus')+'</span>':''}</button>`;
+  return `<div class="row ${done?'done':''}" style="--c:${tr.color}"><a href="#t-${tr.id}" class="ic" style="text-decoration:none">${ic(tr.icon||'check')}</a><a href="#t-${tr.id}" class="t" style="color:inherit;text-decoration:none"><b>${esc(tr.name)}</b><span>${sub}</span></a>${btn}</div>`;
+ }).join('');
+}
 function vSet(){
  const st=S.settings;
- return head('Mehr','Einstellungen und Daten')+
+ return head('Mehr','Einstellungen und Daten')+trackersCard()+
  `<div class="split"><div class="card"><h2>Einstellungen</h2>
   <label class="f"><span>Dein Name</span><input id="p0" value="${esc(st.people[0])}"></label>
   <label class="f"><span>Name deiner Frau (für Einnahmen)</span><input id="p1" value="${esc(st.people[1])}"></label>
@@ -967,13 +1146,13 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.27</p>`;
+ <p class="small mute">Tracking · Version 0.29</p>`;
 }
 
 function trashItems(){
  const lim=Date.now()-60*864e5;
- const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&['expense','income','weight','waist','goal'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='goal'?'Sparziel · '+x.name:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
-  s:fmtDay(x.date),a:x.t==='goal'?eur.format(x.saved)+' von '+eur.format(x.target):x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
+ const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&['expense','income','weight','waist','goal','tracker'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='tracker'?'Tracker · '+x.name:x.t==='goal'?'Sparziel · '+x.name:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
+  s:fmtDay(x.date),a:x.t==='tracker'?TR_KIND[x.kind].n:x.t==='goal'?eur.format(x.saved)+' von '+eur.format(x.target):x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
  const f=Object.values(S.fixed).filter(x=>x.ended&&x.ended>lim&&(x.del||x.to)).map(x=>({k:'f',id:x.id,u:x.ended,b:x.name,s:x.cat==='abos'?'Abo beendet':'Fixkosten beendet',a:eur.format(x.amount)}));
  return [...e,...f].sort((a,b)=>b.u-a.u).slice(0,40);
 }
@@ -981,14 +1160,14 @@ function trashCard(){const l=trashItems();
  return `<div class="card" style="margin-top:14px"><h2>Zuletzt gelöscht</h2><p class="small mute" style="margin-top:-6px">Gelöschte Einträge der letzten 60 Tage. Tipp auf Wiederherstellen holt sie zurück.</p>
  ${l.length?`<div class="list" style="background:var(--bg);margin:0">${l.map(x=>`<div class="li"><div class="d"><b>${esc(x.b)}</b><span>${esc(x.s)} · ${esc(x.a)}</span></div><button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" data-restore="${x.k}:${x.id}">Wiederherstellen</button></div>`).join('')}</div>`:'<p class="mute small">Nichts gelöscht.</p>'}</div>`}
 function restoreFx(id){const f=S.fixed[id];if(!f)return;delete f.to;f.del=false;delete f.ended;f.u=Date.now();save();render()}
-const VIEWS={home:vHome,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet};
+const VIEWS={home:vHome,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet,tracker:vTracker};
 function render(){
- const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':a.id;
+ const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':view==='tracker'?'einstellungen':a.id;
  $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>`<a href="#${x.id}" class="${x.id===navId?'on':''}" style="--c:${x.c}" ${x.id===navId?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`).join('');
  $('#main').innerHTML=VIEWS[view]?VIEWS[view]():VIEWS.home();
  if(view==='training')calcSteps();
 }
-function route(){const h=location.hash.slice(1);view=VIEWS[h]?h:'home';render();window.scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);if(h.startsWith('t-')&&S.entries[h.slice(2)]){if(trId!==h.slice(2))trYM=ymOf(today());trId=h.slice(2);view='tracker'}else view=VIEWS[h]&&h!=='tracker'?h:'home';render();window.scrollTo(0,0)}
 
 /* ---------- Toast & Sheet ---------- */
 let tt;
@@ -1113,15 +1292,16 @@ function act(a){
  else if(a==='read')toggleDay('read',today());
  else if(a==='study')toggleDay('study',today());
  else if(a==='module')sModule();
+ else if(a==='tracker')sTracker();
 }
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
-  if(m==='fin')finYM=addMonths(finYM,d)>cap?cap:addMonths(finYM,d);if(m==='read')readYM=addMonths(readYM,d)>cap?cap:addMonths(readYM,d);if(m==='study')studyYM=addMonths(studyYM,d)>cap?cap:addMonths(studyYM,d);if(m==='gym')gymYM=addMonths(gymYM,d)>cap?cap:addMonths(gymYM,d);return render()}
+  if(m==='fin')finYM=addMonths(finYM,d)>cap?cap:addMonths(finYM,d);if(m==='read')readYM=addMonths(readYM,d)>cap?cap:addMonths(readYM,d);if(m==='study')studyYM=addMonths(studyYM,d)>cap?cap:addMonths(studyYM,d);if(m==='tr')trYM=addMonths(trYM,d)>cap?cap:addMonths(trYM,d);if(m==='gym')gymYM=addMonths(gymYM,d)>cap?cap:addMonths(gymYM,d);return render()}
  if(g.dataset.tog)return toggleDay(g.dataset.tog,g.dataset.day);
  if(g.dataset.fs){finShow=g.dataset.fs;return render()}
  if(g.dataset.fx)return sFixed(g.dataset.fx);
@@ -1133,6 +1313,11 @@ document.addEventListener('click',e=>{
  if(g.dataset.badge)return sBadge(g.dataset.badge);
  if(g.dataset.mod)return sModule(g.dataset.mod);
  if(g.dataset.wk){const l=wrLatest(),n=addDays(wrWeek||l,7*+g.dataset.wk);wrWeek=n>l?l:n;return render()}
+ if(g.dataset.tq){const tr=S.entries[g.dataset.tq];return tr&&tQuick(tr)}
+ if(g.dataset.td){const tr=S.entries[trId];if(!tr)return;return tr.kind==='check'?tQuick(tr,g.dataset.td):sTrDay(tr,g.dataset.td)}
+ if(g.dataset.tc){const tr=S.entries[trId];if(!tr)return;const v=tLogs(tr.id)[today()]?.val||0;return tSet(tr,today(),Math.max(0,v+ +g.dataset.tc))}
+ if(g.dataset.tedit)return sTracker(g.dataset.tedit);
+ if(g.dataset.tpl){const x=TR_TPL[+g.dataset.tpl];if(!x)return;const{e:_,...tp}=x;return sTracker(null,tp)}
  if(g.dataset.goal)return sGoal(g.dataset.goal);
  if(g.dataset.gadd)return sGoalAdd(g.dataset.gadd);
  if(g.dataset.toabo){close();return toAbo(g.dataset.toabo)}
