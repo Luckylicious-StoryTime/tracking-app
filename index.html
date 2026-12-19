@@ -144,6 +144,22 @@ nav .brand{display:none}
 .cal button.on{background:var(--c);color:#fff}
 .cal button.td{box-shadow:inset 0 0 0 2px var(--c)}
 .cal button:disabled{opacity:.35;cursor:default}
+.shbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--card);border-radius:var(--r);padding:8px;margin-bottom:14px;position:sticky;top:calc(var(--sat) + 6px);z-index:5;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.shbar button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 0;border-radius:16px;font-size:12px;font-weight:600;color:var(--mute)}
+.shbar button.on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
+.shc{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font:800 19px 'Inter Tight',Inter,sans-serif;background:var(--b);color:var(--f);box-shadow:inset 0 0 0 1.5px var(--l,transparent)}
+.cal.duty button{aspect-ratio:auto;height:54px;position:relative;font-size:21px;font-weight:800;font-family:'Inter Tight',Inter,sans-serif}
+.cal.duty button small{position:absolute;top:3px;left:6px;font-size:10px;font-weight:600;opacity:.75;font-family:Inter,sans-serif}
+.cal.duty button.e{font-size:14px;font-weight:600;color:var(--mute)}
+.cal.duty button.set{background:var(--b);color:var(--f);box-shadow:inset 0 0 0 1.5px var(--l,transparent)}
+.cal.duty button.td{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.dpt{grid-column:1/-1;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);min-height:0}
+.dpt .note{color:var(--mute);opacity:1}
+.dpt .wkd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dpt .wkd div{text-align:center;font-size:11px;font-weight:600;color:var(--mute)}
+.dpt .wkd .shc{width:100%;max-width:64px;margin:4px auto 0;height:40px;font-size:17px}
+.dpt .wkd .td .shc{box-shadow:inset 0 0 0 2.5px var(--ink)}
+@media(min-width:1000px){.grid.tiles .dpt{grid-column:span 2}}
 .chart{position:relative}
 .chart svg{width:100%;display:block}
 .chart .yl{position:absolute;right:0;font-size:11px;color:var(--mute);background:var(--card);padding:0 4px;border-radius:4px}
@@ -220,7 +236,7 @@ const toNum=v=>{v=String(v).trim().replace(/\s|€/g,'');if(v.includes(','))v=v.
 const fmtDay=s=>{const t=today();if(s===t)return 'Heute';if(s===addDays(t,-1))return 'Gestern';const d=parse(s);return `${WD[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`};
 const sum=a=>a.reduce((s,e)=>s+(+e.amount||0),0);
 
-const ICONS={cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+const ICONS={cal:'<rect x="3" y="4.5" width="18" height="16.5" rx="4"/><path d="M3 10h18M8 2.5v4M16 2.5v4"/>',cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
 home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>',
 wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.2"/>',
 scale:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 9a5 5 0 0 1 8 0"/><path d="m12 9-1.2 2.5"/>',
@@ -387,6 +403,7 @@ function vHome(){
  <a class="tile" href="#training" style="--c:var(--gym)"><div class="lab">${ic('gym')}Training diese Woche</div>
   <div><div class="big">${thisW}×</div><div class="note">${got} von 4 Wochen geschafft</div></div>
   <div class="weeks">${wk.map(w=>`<i class="${w.n>=S.settings.goal?'on':''}" style="height:${Math.min(100,15+w.n*28)}%"></i>`).join('')}</div></a>
+ ${dutyTile()}
  <a class="tile" href="#lesen" style="--c:var(--read)"><div class="lab">${ic('book')}Lesen im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${readM} ${readM===1?'Tag':'Tage'}</div><div class="note">Letzte 14 Tage</div></div>
   <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${rd.has(addDays(t,i-13))?'on':''}"></i>`).join('')}</div></a>
@@ -403,6 +420,44 @@ function vHome(){
   <button data-act="gym" style="--c:var(--gym)"><span>${ic('check')}</span>Training</button>
  </div>
  <div style="height:18px"></div>${wrTile(false)}${rewardTile()}`;
+}
+/* ---------- Dienstplan ---------- */
+const SHIFTS=[{k:'F',n:'Früh',l:'Frühdienst',b:'#f8c8d8',f:'#14161c'},{k:'S',n:'Spät',l:'Spätdienst',b:'#ffd38a',f:'#14161c'},{k:'N',n:'Nacht',l:'Nachtdienst',b:'#2c3570',f:'#fff'},{k:'B',n:'Büro',l:'Büro',b:'#c9ccd4',f:'#14161c'},{k:'X',n:'Frei',l:'frei',b:'#fff',f:'#14161c',line:1},{k:'U',n:'Urlaub',l:'Urlaub',b:'#a8e0b4',f:'#14161c'}];
+const shOf=k=>SHIFTS.find(x=>x.k===k);
+const shVars=k=>{const x=shOf(k);return x?`--b:${x.b};--f:${x.f}${x.line?';--l:var(--line)':''}`:''};
+let dpYM=null,dpSel='F';
+function duties(){const m={};list('shift').forEach(e=>{m[e.date]=e.k});return m}
+function dutyText(k,day){if(!k)return day==='Heute'?'Heute nichts eingetragen':'morgen offen';const x=shOf(k);const w=k==='X'?'frei':k==='U'?'Urlaub':k==='B'?'Büro':x.l;return day==='Heute'?`Heute ${w}`:`morgen ${w}`}
+function dutyTile(){
+ const t=today(),D=duties(),tm=addDays(t,1);
+ let note='Tippen zum Eintragen';
+ if(D[t]==='U'){let e=t;while(D[addDays(e,1)]==='U')e=addDays(e,1);note=`Urlaub bis ${WD[parse(e).getDay()]} ${parse(e).getDate()}.`}
+ else{for(let i=1;i<=60;i++){const d=addDays(t,i);if(D[d]==='U'){let e=d;while(D[addDays(e,1)]==='U')e=addDays(e,1);note=`Urlaub ab ${WD[parse(d).getDay()]} ${parse(d).getDate()}.`+(e!==d?` bis ${WD[parse(e).getDay()]} ${parse(e).getDate()}.`:'');break}}}
+ if(note==='Tippen zum Eintragen'&&Object.keys(D).length)note='Tippen für den ganzen Monat';
+ return `<a class="tile dpt" href="#dienstplan"><div style="display:flex;justify-content:space-between;align-items:center"><div class="lab">${ic('cal')}Dienstplan</div><span class="note">Monat ›</span></div>
+ <div><div style="font:700 21px/1.25 'Inter Tight',Inter,sans-serif">${dutyText(D[t],'Heute')} · ${dutyText(D[tm],'morgen')}</div><div class="note">${note}</div></div>
+ <div class="wkd">${Array.from({length:7},(_,i)=>{const d=addDays(t,i),k=D[d];return `<div class="${i?'':'td'}">${WD[parse(d).getDay()]} ${parse(d).getDate()}<span class="shc" style="${k?shVars(k):'--b:var(--soft);--f:var(--mute)'}">${k||'·'}</span></div>`}).join('')}</div></a>`;
+}
+function vDuty(){
+ const t=today();if(!dpYM)dpYM=ymOf(t);const ym=dpYM,D=duties();
+ const first=parse(ym+'-01'),days=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),off=(first.getDay()+6)%7;
+ let h=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="h">${d}</div>`).join('')+'<div></div>'.repeat(off);
+ const cnt={};
+ for(let i=1;i<=days;i++){const d=`${ym}-${pad(i)}`,k=D[d];if(k)cnt[k]=(cnt[k]||0)+1;
+  h+=`<button class="${k?'set':'e'} ${d===t?'td':''}" style="${k?shVars(k):''}" data-dp="${d}" aria-label="${i}. ${MON[first.getMonth()]}${k?', '+shOf(k).l:''}">${k?`<small>${i}</small>${k}`:i}</button>`}
+ const sel=shOf(dpSel);
+ return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><div><h1>Dienstplan</h1><p class="sub">Dienst oben wählen, dann Tage antippen</p></div></div></div>
+ <div class="shbar">${SHIFTS.map(x=>`<button class="${x.k===dpSel?'on':''}" data-dsel="${x.k}" aria-pressed="${x.k===dpSel}"><span class="shc" style="${shVars(x.k)}">${x.k}</span>${x.n}</button>`).join('')}</div>
+ <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${MON[first.getMonth()]} ${first.getFullYear()}</h2>
+ <div class="mnav"><button data-dpm="-1" aria-label="Vormonat">${ic('left')}</button><button data-dpm="1" aria-label="Nächster Monat">${ic('right')}</button></div></div>
+ <div class="cal duty">${h}</div>
+ <p class="small mute" style="margin:12px 0 0">${sel.n==='Frei'?'Frei':sel.l} ist gewählt: jeder angetippte Tag bekommt ${sel.k}. Nochmal tippen macht den Tag wieder leer.</p></div>
+ <div class="card"><h2>Im ${MON[first.getMonth()]}</h2><div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center">${SHIFTS.map(x=>`<div><span class="shc" style="${shVars(x.k)};width:34px;height:34px;font-size:15px;margin:0 auto">${x.k}</span><b style="display:block;font-size:18px;margin-top:4px">${cnt[x.k]||0}</b><span class="small mute">${x.n}</span></div>`).join('')}</div></div>`;
+}
+function setDuty(d){
+ const id='sh'+d,e=S.entries[id];
+ if(e&&!e.del&&e.k===dpSel){e.del=true;e.u=Date.now();save();return render()}
+ put({id,t:'shift',date:d,k:dpSel});
 }
 /* ---------- Belohnungen ---------- */
 const BADGES=[
@@ -485,7 +540,7 @@ function wkLabel(mon,short){const a=parse(mon),b=parse(addDays(mon,6));
  if(short)return `${a.getDate()}.${a.getMonth()===b.getMonth()?'':(a.getMonth()+1)+'.'}–${b.getDate()}.${b.getMonth()+1}.`;
  return a.getMonth()===b.getMonth()?`${a.getDate()}.–${b.getDate()}. ${MON[b.getMonth()]}`:`${a.getDate()}. ${MON[a.getMonth()].slice(0,3)} – ${b.getDate()}. ${MON[b.getMonth()].slice(0,3)}`}
 function statsAt(end){const keep=S;S={...S,entries:Object.fromEntries(Object.entries(S.entries).filter(([k,e])=>!e.date||e.date<=end))};try{return stats()}finally{S=keep}}
-function wrHas(mon){const end=addDays(mon,6);return list().some(e=>e.date>=mon&&e.date<=end&&e.t!=='reward')}
+function wrHas(mon){const end=addDays(mon,6);return list().some(e=>e.date>=mon&&e.date<=end&&e.t!=='reward'&&e.t!=='shift')}
 function wr(mon){
  const end=addDays(mon,6),pm=addDays(mon,-7),pe=addDays(mon,-1),inW=(d,a=mon,b=end)=>d&&d>=a&&d<=b;
  const ex=list('expense').filter(e=>inW(e.date)),spent=sum(ex),spentP=sum(list('expense').filter(e=>inW(e.date,pm,pe)));
@@ -981,9 +1036,9 @@ function trashCard(){const l=trashItems();
  return `<div class="card" style="margin-top:14px"><h2>Zuletzt gelöscht</h2><p class="small mute" style="margin-top:-6px">Gelöschte Einträge der letzten 60 Tage. Tipp auf Wiederherstellen holt sie zurück.</p>
  ${l.length?`<div class="list" style="background:var(--bg);margin:0">${l.map(x=>`<div class="li"><div class="d"><b>${esc(x.b)}</b><span>${esc(x.s)} · ${esc(x.a)}</span></div><button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" data-restore="${x.k}:${x.id}">Wiederherstellen</button></div>`).join('')}</div>`:'<p class="mute small">Nichts gelöscht.</p>'}</div>`}
 function restoreFx(id){const f=S.fixed[id];if(!f)return;delete f.to;f.del=false;delete f.ended;f.u=Date.now();save();render()}
-const VIEWS={home:vHome,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet};
+const VIEWS={home:vHome,dienstplan:vDuty,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet};
 function render(){
- const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':a.id;
+ const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'||view==='dienstplan'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':a.id;
  $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>`<a href="#${x.id}" class="${x.id===navId?'on':''}" style="--c:${x.c}" ${x.id===navId?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`).join('');
  $('#main').innerHTML=VIEWS[view]?VIEWS[view]():VIEWS.home();
  if(view==='training')calcSteps();
@@ -1117,7 +1172,7 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
@@ -1133,6 +1188,9 @@ document.addEventListener('click',e=>{
  if(g.dataset.badge)return sBadge(g.dataset.badge);
  if(g.dataset.mod)return sModule(g.dataset.mod);
  if(g.dataset.wk){const l=wrLatest(),n=addDays(wrWeek||l,7*+g.dataset.wk);wrWeek=n>l?l:n;return render()}
+ if(g.dataset.dp)return setDuty(g.dataset.dp);
+ if(g.dataset.dsel){dpSel=g.dataset.dsel;return render()}
+ if(g.dataset.dpm){dpYM=addMonths(dpYM||ymOf(today()),+g.dataset.dpm);return render()}
  if(g.dataset.goal)return sGoal(g.dataset.goal);
  if(g.dataset.gadd)return sGoalAdd(g.dataset.gadd);
  if(g.dataset.toabo){close();return toAbo(g.dataset.toabo)}
