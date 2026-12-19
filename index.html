@@ -431,7 +431,7 @@ function vHome(){
 const SHIFTS=[{k:'F',n:'Früh',l:'Frühdienst',b:'#f8c8d8',f:'#14161c'},{k:'S',n:'Spät',l:'Spätdienst',b:'#ffd38a',f:'#14161c'},{k:'N',n:'Nacht',l:'Nachtdienst',b:'#2c3570',f:'#fff'},{k:'B',n:'Büro',l:'Büro',b:'#c9ccd4',f:'#14161c'},{k:'X',n:'Frei',l:'frei',b:'#fff',f:'#14161c',line:1},{k:'U',n:'Urlaub',l:'Urlaub',b:'#a8e0b4',f:'#14161c'}];
 const shOf=k=>SHIFTS.find(x=>x.k===k);
 const shVars=k=>{const x=shOf(k);return x?`--b:${x.b};--f:${x.f}${x.line?';--l:var(--line)':''}`:''};
-let dpYM=null,dpSel='F';
+let dpYM=null,dpSel=null;
 function duties(){const m={};list('shift').forEach(e=>{m[e.date]=e.k});return m}
 function dutyText(k,day){if(!k)return day==='Heute'?'Heute nichts eingetragen':'morgen offen';const x=shOf(k);const w=k==='X'?'frei':k==='U'?'Urlaub':k==='B'?'Büro':x.l;return day==='Heute'?`Heute ${w}`:`morgen ${w}`}
 function dutyTile(){
@@ -451,16 +451,17 @@ function vDuty(){
  const cnt={};
  for(let i=1;i<=days;i++){const d=`${ym}-${pad(i)}`,k=D[d];if(k)cnt[k]=(cnt[k]||0)+1;
   h+=`<button class="${k?'set':'e'} ${d===t?'td':''}" style="${k?shVars(k):''}" data-dp="${d}" aria-label="${i}. ${MON[first.getMonth()]}${k?', '+shOf(k).l:''}">${k?`<small>${i}</small>${k}`:i}</button>`}
- const sel=shOf(dpSel);
+ const sel=dpSel&&shOf(dpSel);
  return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><div><h1>Dienstplan</h1><p class="sub">Dienst oben wählen, dann Tage antippen</p></div></div></div>
  <div class="shbar">${SHIFTS.map(x=>`<button class="${x.k===dpSel?'on':''}" data-dsel="${x.k}" aria-pressed="${x.k===dpSel}"><span class="shc" style="${shVars(x.k)}">${x.k}</span>${x.n}</button>`).join('')}</div>
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">${MON[first.getMonth()]} ${first.getFullYear()}</h2>
  <div class="mnav"><button data-dpm="-1" aria-label="Vormonat">${ic('left')}</button><button data-dpm="1" aria-label="Nächster Monat">${ic('right')}</button></div></div>
  <div class="cal duty">${h}</div>
- <p class="small mute" style="margin:12px 0 0">${sel.n==='Frei'?'Frei':sel.l} ist gewählt: jeder angetippte Tag bekommt ${sel.k}. Nochmal tippen macht den Tag wieder leer.</p></div>
+ <p class="small mute" style="margin:12px 0 0">${sel?`${sel.n==='Frei'?'Frei':sel.l} ist gewählt: jeder angetippte Tag bekommt ${sel.k}. Nochmal tippen macht den Tag wieder leer. Oben nochmal auf ${sel.k} tippen beendet das Eintragen.`:'Nichts gewählt, der Plan ist geschützt. Wähle oben einen Dienst, um Tage einzutragen.'}</p></div>
  <div class="card"><h2>Im ${MON[first.getMonth()]}</h2><div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center">${SHIFTS.map(x=>`<div><span class="shc" style="${shVars(x.k)};width:34px;height:34px;font-size:15px;margin:0 auto">${x.k}</span><b style="display:block;font-size:18px;margin-top:4px">${cnt[x.k]||0}</b><span class="small mute">${x.n}</span></div>`).join('')}</div></div>`;
 }
 function setDuty(d){
+ if(!dpSel)return toast('Wähle oben zuerst einen Dienst');
  const id='sh'+d,e=S.entries[id];
  if(e&&!e.del&&e.k===dpSel){e.del=true;e.u=Date.now();save();return render()}
  put({id,t:'shift',date:d,k:dpSel});
@@ -1221,7 +1222,7 @@ function render(){
  $('#main').innerHTML=VIEWS[view]?VIEWS[view]():VIEWS.home();
  if(view==='training')calcSteps();
 }
-function route(){const h=location.hash.slice(1);if(h.startsWith('t-')&&S.entries[h.slice(2)]){if(trId!==h.slice(2))trYM=ymOf(today());trId=h.slice(2);view='tracker'}else view=VIEWS[h]&&h!=='tracker'?h:'home';render();window.scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);if(h==='dienstplan')dpSel=null;if(h.startsWith('t-')&&S.entries[h.slice(2)]){if(trId!==h.slice(2))trYM=ymOf(today());trId=h.slice(2);view='tracker'}else view=VIEWS[h]&&h!=='tracker'?h:'home';render();window.scrollTo(0,0)}
 
 /* ---------- Toast & Sheet ---------- */
 let tt;
@@ -1368,7 +1369,7 @@ document.addEventListener('click',e=>{
  if(g.dataset.mod)return sModule(g.dataset.mod);
  if(g.dataset.wk){const l=wrLatest(),n=addDays(wrWeek||l,7*+g.dataset.wk);wrWeek=n>l?l:n;return render()}
  if(g.dataset.dp)return setDuty(g.dataset.dp);
- if(g.dataset.dsel){dpSel=g.dataset.dsel;return render()}
+ if(g.dataset.dsel){dpSel=dpSel===g.dataset.dsel?null:g.dataset.dsel;return render()}
  if(g.dataset.dpm){dpYM=addMonths(dpYM||ymOf(today()),+g.dataset.dpm);return render()}
  if(g.dataset.tq){const tr=S.entries[g.dataset.tq];return tr&&tQuick(tr)}
  if(g.dataset.td){const tr=S.entries[trId];if(!tr)return;return tr.kind==='check'?tQuick(tr,g.dataset.td):sTrDay(tr,g.dataset.td)}
