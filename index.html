@@ -606,12 +606,15 @@ function vRewards(){
  return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><h1>Belohnungen</h1></div></div>
  <div class="hero" style="background:linear-gradient(135deg,#6d3fd6,#9b59d0)"><div class="small" style="opacity:.9;font-weight:600">Deine Punkte · 1 Punkt = 1 €</div><div class="big">${x.points}</div>
   <div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsGym}</b>pro Training</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsRead}</b>pro Lesetag</div><div style="flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:13px"><b style="display:block;font-size:17px">+${st.ptsStudy??3}</b>pro Studiumeinheit</div></div></div>
+ <button class="btn full" style="--c:var(--rw);margin-bottom:6px" data-act="spend">${ic('minus')}Punkte ausgeben</button>
+ ${(()=>{const h=list('redeem').sort((p,q)=>p.date<q.date?1:p.date>q.date?-1:q.u-p.u).slice(0,5);return h.length?`<div class="list" style="margin-top:8px">${h.map(e=>`<div class="li"><div class="d"><b>${esc(e.name)}</b><span>${fmtDay(e.date)}</span></div><div class="a">−${e.cost}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`).join('')}</div>`:''})()}
+
  ${(()=>{const G=games(),h=list('gredeem').sort((p,q)=>p.date<q.date?1:-1).slice(0,5);return `<div class="sec">🎮 Spiele-Guthaben</div>
  <div class="card" style="--c:var(--rw)"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font:700 34px 'Inter Tight',sans-serif">${fq(G.bal)} <span style="font-size:18px;font-weight:600">${G.bal===1?'Spiel':'Spiele'}</span></div><div class="small mute">1 Guthaben = Spiel bis 70 €, ½ = bis 40 €</div></div>${G.bal>=.5?`<button class="btn" style="--c:var(--rw);white-space:nowrap" data-act="game">Einlösen</button>`:''}</div></div>
  <div class="list">${G.a.map(z=>`<div class="li"><span style="font-size:22px;flex:none">${z.e}</span><div style="flex:1;min-width:0"><b>${z.n} · alle ${z.step} ${z.unit[1]} ¼ Spiel</b><div class="small mute">${z.cur} von ${z.step} · noch ${z.left} ${z.unit[z.left===1?0:1]}</div><div style="height:8px;border-radius:9px;background:var(--soft);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;border-radius:9px;background:${z.c};width:${(z.cur/z.step*100).toFixed(0)}%"></i></div></div></div>`).join('')}</div>
  ${h.length?`<div class="list">${h.map(e=>`<div class="li"><div class="d"><b>🎮 ${esc(e.name)}</b><span>${fmtDay(e.date)}</span></div><div class="a">−${fq(e.amt)}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`).join('')}</div>`:''}`})()}
  <div class="sec">Wunschliste</div>
- ${l.map(r=>{const can=x.points>=r.cost;return `<div class="card" style="--c:var(--rw)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b data-rw="${r.id}" role="button" tabindex="0" style="cursor:pointer;flex:1">${esc(r.name)}</b><span class="mute">${r.cost} Punkte</span></div>
+ ${l.map(r=>{const can=x.points>=r.cost;return `<div class="card" style="--c:var(--rw)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b data-rw="${r.id}" role="button" tabindex="0" style="cursor:pointer;flex:1">${esc(r.name)}</b><span class="mute">${r.cost} Punkte</span><button data-rw="${r.id}" aria-label="Bearbeiten" style="width:34px;height:34px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none">${ic('pen').replace('<svg','<svg style="width:16px;height:16px"')}</button></div>
   <div style="height:8px;border-radius:9px;background:var(--soft);margin:10px 0 6px;overflow:hidden"><i style="display:block;height:100%;border-radius:9px;background:var(--rw);width:${Math.min(100,x.points/r.cost*100).toFixed(0)}%"></i></div>
   ${can?`<button class="btn full" style="--c:var(--rw);margin-top:6px" data-redeem="${r.id}">Einlösen 🎉</button>`:`<span class="small mute">noch ${r.cost-x.points} Punkte</span>`}</div>`}).join('')||'<p class="mute">Noch keine Belohnungen. Leg fest, womit du dich belohnen willst.</p>'}
  <button class="btn ghost full" data-act="reward">${ic('plus')}Belohnung hinzufügen</button>
@@ -632,6 +635,18 @@ function sReward(id){
  <button class="btn full" style="--c:var(--rw)">Speichern</button>${editBtns(id)}</form>`,s=>{
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),c=Math.round(toNum(fd.get('cost')));if(!(c>0))return bad(e.target.cost);
    put({...(r||{}),t:'reward',name:fd.get('name').trim(),cost:c,date:r?.date||today()});close();toast('Belohnung gespeichert')}});
+}
+function sSpend(){
+ const x=stats();
+ sheet(sheetHead('Punkte ausgeben')+`<form id="frm" style="--c:var(--rw)"><p class="mute" style="margin-top:0">Du hast ${x.points} Punkte. Du darfst auch ins Minus gehen.</p>
+ <label class="f"><span>Wie viele Punkte?</span><input name="cost" inputmode="numeric" placeholder="z. B. 15" required autofocus></label>
+ <label class="f"><span>Wofür? (optional)</span><input name="name" placeholder="z. B. Kino" autocomplete="off"></label>
+ <div class="stack"><button class="btn full" style="--c:var(--rw)">Ausgeben</button><button type="button" class="btn ghost full" id="spx">Ausgeben und als Ausgabe eintragen</button></div></form>`,s2=>{
+  const f=s2.querySelector('#frm');
+  const go=withExp=>{const c=Math.round(toNum(f.cost.value));if(!(c>0))return bad(f.cost);const n=f.name.value.trim()||'Punkte ausgegeben';
+   put({t:'redeem',name:n,cost:c,date:today()});close();const left=x.points-c;
+   if(withExp)sExpense(null,{note:n,cat:'freizeit'});else toast(`−${c} Punkte · ${left<0?'jetzt '+left+' (im Minus)':'noch '+left}`)};
+  f.onsubmit=e=>{e.preventDefault();go(false)};s2.querySelector('#spx').onclick=()=>go(true)});
 }
 function sRedeem(id){
  const r=S.entries[id],x=stats();if(!r)return;
@@ -1201,7 +1216,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.30</p>`;
+ <p class="small mute">Tracking · Version 0.31</p>`;
 }
 
 function trashItems(){
@@ -1342,7 +1357,7 @@ function toggleDay(t,d){
  else{const b=stats();put({t,date:d});toast(t==='read'?`15 Min eingetragen · +${S.settings.ptsRead} Punkt${S.settings.ptsRead===1?'':'e'} · Länger? Nochmal tippen`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}
 }
 function act(a){
- if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a==='reward')sReward();else if(a==='game')sGame();else if(a==='book')sBook();else if(a==='goal')sGoal();else if(a.startsWith('abo:'))sFixed(a.slice(4));
+ if(a==='expense')sExpense();else if(a==='income')sIncome();else if(a==='body')sBody();else if(a==='fixed')sFixed();else if(a==='abo')sFixed(null,'abos');else if(a==='reward')sReward();else if(a==='spend')sSpend();else if(a==='game')sGame();else if(a==='book')sBook();else if(a==='goal')sGoal();else if(a.startsWith('abo:'))sFixed(a.slice(4));
  else if(a==='gym'){if(dates('training').has(today()))toggleDay('training',today());else{const b=stats();put({t:'training',date:today()});const n=weeksBack(1)[0].n;toast(n>=S.settings.goal?`Stark! ${n}× diese Woche · +${S.settings.ptsGym} Punkte`:`Training eingetragen · +${S.settings.ptsGym} Punkte`);celebrate(b)}}
  else if(a==='read')toggleDay('read',today());
  else if(a==='study')toggleDay('study',today());
