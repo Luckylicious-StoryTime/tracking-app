@@ -359,6 +359,7 @@ function head(title,sub,right=''){return `<div class="top"><div><h1>${title}</h1
 function mnav(which,ym){return `<div class="mnav"><button data-m="${which}" data-d="-1" aria-label="Vormonat">${ic('left')}</button><button data-m="${which}" data-d="1" aria-label="Nächster Monat" ${ym>=ymOf(today())?'disabled style="opacity:.35"':''}>${ic('right')}</button></div>`}
 
 function vHome(){
+ wrWeek=null;
  const t=today(),ym=ymOf(t),F=fin(ym),W=series('weight'),B=series('waist');
  const wk=weeksBack(8),thisW=wk[7].n,got=wk.slice(4).filter(w=>w.n>=S.settings.goal).length;
  const rd=dates('read'),readM=[...rd].filter(d=>ymOf(d)===ym).length,smh=studyMin(),stT=smh[t]||0,stM=Object.keys(smh).filter(d=>ymOf(d)===ym&&smh[d]>=30).length,modA=list('module').filter(m=>m.status!=='done');
@@ -376,7 +377,7 @@ function vHome(){
   {c:'var(--study)',i:'cap',b:'30 Minuten Studium',s:stT?`Heute ${stT} Min · Tipp zum Ändern`:`${stM} Lerntage im ${MON[d.getMonth()]}`,done:stT>=30,act:'study'}
  ].filter(Boolean);
  return demoBar()+head(hello+', '+esc(S.settings.people[0]),`${WD[d.getDay()]==='So'?'Sonntag':fmtDay(t)==='Heute'?d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):''}`)+
- `<div class="grid tiles">
+ wrTile(true)+`<div class="grid tiles">
  <a class="tile" href="#finanzen" style="--c:var(--fin)"><div class="lab">${ic('wallet')}Rest im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${eur0.format(F.rest)}</div><div class="note">von ${eur0.format(F.income)} Budget</div></div>
   <div><div class="bar"><i style="width:${(used*100).toFixed(0)}%"></i></div><div class="note" style="margin-top:6px">${F.rate!=null?'Sparrate '+pct(Math.max(0,F.rate)):'Noch keine Einnahmen'}</div></div></a>
@@ -401,7 +402,7 @@ function vHome(){
   <button data-act="body" style="--c:var(--body)"><span>${ic('scale')}</span>Gewicht</button>
   <button data-act="gym" style="--c:var(--gym)"><span>${ic('check')}</span>Training</button>
  </div>
- <div style="height:18px"></div>${rewardTile()}`;
+ <div style="height:18px"></div>${wrTile(false)}${rewardTile()}`;
 }
 /* ---------- Belohnungen ---------- */
 const BADGES=[
@@ -476,6 +477,67 @@ function rewardTile(){
   <div class="small" style="opacity:.9;font-weight:600">Freizeitkonto</div>
   <div class="big">${eur0.format(x.points)}</div>
   ${(()=>{const G=games();return `<div style="display:flex;align-items:center;gap:10px;margin-top:10px;background:rgba(255,255,255,.18);border-radius:12px;padding:8px 12px"><span style="font-size:22px">🎮</span><div style="flex:1"><b style="font-size:17px">${fq(G.bal)} ${G.bal===1?'Spiel':'Spiele'}</b><div class="small" style="opacity:.9">${G.next?`Nächstes ¼ in ${G.next.left} ${G.next.unit[G.next.left===1?0:1]}`:''}</div></div></div>`})()}</a>`;
+}
+/* ---------- Wochenrückblick ---------- */
+let wrWeek=null;
+function wrLatest(){const n=new Date(),m=monday(today());return n.getDay()===0&&n.getHours()>=18?m:addDays(m,-7)}
+function wkLabel(mon,short){const a=parse(mon),b=parse(addDays(mon,6));
+ if(short)return `${a.getDate()}.${a.getMonth()===b.getMonth()?'':(a.getMonth()+1)+'.'}–${b.getDate()}.${b.getMonth()+1}.`;
+ return a.getMonth()===b.getMonth()?`${a.getDate()}.–${b.getDate()}. ${MON[b.getMonth()]}`:`${a.getDate()}. ${MON[a.getMonth()].slice(0,3)} – ${b.getDate()}. ${MON[b.getMonth()].slice(0,3)}`}
+function statsAt(end){const keep=S;S={...S,entries:Object.fromEntries(Object.entries(S.entries).filter(([k,e])=>!e.date||e.date<=end))};try{return stats()}finally{S=keep}}
+function wrHas(mon){const end=addDays(mon,6);return list().some(e=>e.date>=mon&&e.date<=end&&e.t!=='reward')}
+function wr(mon){
+ const end=addDays(mon,6),pm=addDays(mon,-7),pe=addDays(mon,-1),inW=(d,a=mon,b=end)=>d&&d>=a&&d<=b;
+ const ex=list('expense').filter(e=>inW(e.date)),spent=sum(ex),spentP=sum(list('expense').filter(e=>inW(e.date,pm,pe)));
+ const bc={};ex.forEach(e=>bc[e.cat]=(bc[e.cat]||0)+e.amount);const top=Object.entries(bc).sort((a,b)=>b[1]-a[1])[0];
+ const gym=[...dates('training')].filter(d=>inW(d)).length,gymP=[...dates('training')].filter(d=>inW(d,pm,pe)).length;
+ const rm=readMin(),rd=Object.keys(rm).filter(d=>inW(d)),readMins=rd.reduce((a,d)=>a+rm[d],0);
+ const sm=studyMin(),sd=Object.keys(sm).filter(d=>inW(d)&&sm[d]>0),studyMins=sd.reduce((a,d)=>a+sm[d],0);
+ const books=list('book').filter(b=>b.status==='done'&&inW(b.date));
+ const avgW=(a,b)=>{const v=list('weight').filter(e=>inW(e.date,a,b)).map(e=>e.value);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+ const wNow=avgW(mon,end),wPrev=avgW(pm,pe),waist=list('waist').filter(e=>inW(e.date)).sort(byDate)[0];
+ const A=statsAt(end),B=statsAt(pe),badges=BADGES.filter(b=>b.ok(A)&&!b.ok(B)),pts=A.earned-B.earned;
+ const goalsHit=list('goal').filter(g=>inW(g.reached));
+ let run=0;for(let w=mon;weekCount(w)>=S.settings.goal&&run<200;w=addDays(w,-7))run++;
+ const wins=[];
+ badges.forEach(b=>wins.push({e:b.e,b:b.n,s:`Neues Abzeichen · +${bPts(b)} Punkte`}));
+ goalsHit.forEach(g=>wins.push({e:'🎉',b:`Sparziel erreicht: ${esc(g.name)}`,s:eur0.format(g.target)+' gespart'}));
+ books.forEach(b=>wins.push({e:b.kind==='comic'?'💬':'📘',b:`${b.kind==='comic'?'Comic':'Buch'} beendet`,s:esc(b.title)}));
+ if(run>=2&&!badges.some(b=>/^w\d/.test(b.id)))wins.push({e:'🔥',b:`${run} Wochen in Folge trainiert`,s:'Serie läuft weiter'});
+ if(gym>=3)wins.push({e:'💪',b:'Bonuswoche',s:`${gym}× trainiert`});
+ if(rd.length===7)wins.push({e:'📖',b:'Jeden Tag gelesen',s:'7 von 7 Tagen'});
+ if(spentP&&spent<spentP)wins.push({e:'💶',b:`${eur0.format(spentP-spent)} weniger ausgegeben`,s:'als in der Woche davor'});
+ if(wNow!=null&&wPrev!=null&&wNow<wPrev-.05)wins.push({e:'⚖️',b:`${n1(wPrev-wNow)} kg leichter`,s:'im Schnitt als in der Vorwoche'});
+ return {mon,end,spent,spentP,top,gym,gymP,rd,readMins,sd,studyMins,books,wNow,wPrev,waist,pts,wins};
+}
+function wrTile(top){
+ const mon=wrLatest();if(!wrHas(mon))return '';
+ const seen=S.settings.wrSeen===mon;if(top===seen)return '';
+ if(top)return `<a href="#rueckblick" class="hero" style="display:flex;align-items:center;gap:14px;color:#fff;text-decoration:none;padding:16px 18px;background:linear-gradient(135deg,#f26a1b,#e8930c 55%,#e0569a)">
+  <span style="font-size:34px;line-height:1">✨</span><div style="flex:1"><div style="font:700 19px 'Inter Tight',sans-serif">Wochenrückblick ist fertig</div><div class="small" style="opacity:.92">${wkLabel(mon)} · Tippen zum Ansehen</div></div><span style="font-size:22px;opacity:.9">›</span></a>`;
+ return `<a href="#rueckblick" class="row" style="--c:var(--warn);text-decoration:none;color:inherit;margin-bottom:14px"><span class="ic" style="font-size:18px">✨</span><span class="t"><b>Wochenrückblick</b><span>${wkLabel(mon)} · ansehen</span></span><span class="mute">›</span></a>`;
+}
+function vReview(){
+ const latest=wrLatest(),mon=wrWeek||latest,R=wr(mon);
+ if(mon===latest&&S.settings.wrSeen!==mon){S.settings.wrSeen=mon;save()}
+ const diff=R.spentP?R.spent-R.spentP:null,wd=R.wNow!=null&&R.wPrev!=null?R.wNow-R.wPrev:null,g=S.settings.goal;
+ const kw=(()=>{const d=parse(addDays(mon,3)),j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+(j.getDay()+6)%7)/7)})();
+ const card=(c,i,title,big,lines)=>`<div class="card" style="--c:${c};margin:0"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="ic" style="flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)">${ic(i)}</span><b style="flex:1">${title}</b><span style="font:700 22px 'Inter Tight',sans-serif;color:var(--c)">${big}</span></div>${lines.filter(Boolean).map(l=>`<div class="small" style="display:flex;justify-content:space-between;gap:10px;padding:3px 0"><span class="mute">${l[0]}</span><b style="text-align:right">${l[1]}</b></div>`).join('')}</div>`;
+ return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><h1>Wochenrückblick</h1></div></div>
+ <div class="mnav" style="justify-content:space-between;background:var(--card);border-radius:18px;padding:6px;margin:-6px 0 14px"><button data-wk="-1" aria-label="Woche davor" style="background:var(--soft)">${ic('left')}</button><b>${wkLabel(mon)}</b><button data-wk="1" aria-label="Woche danach" style="background:var(--soft)${mon>=latest?';opacity:.35" disabled':'"'}>${ic('right')}</button></div>
+ <div class="hero" style="background:linear-gradient(135deg,#f26a1b,#e8930c 55%,#e0569a)"><div class="small" style="opacity:.92;font-weight:600">Kalenderwoche ${kw}</div>
+  <div class="big">+${n0(R.pts)} Punkte</div>
+  <div style="margin-top:10px;opacity:.95">${R.gym}× Training · ${R.rd.length} ${R.rd.length===1?'Lesetag':'Lesetage'} · ${eur0.format(R.spent)} ausgegeben</div></div>
+ <div class="sec">Erfolge der Woche</div>
+ <div class="today">${R.wins.length?R.wins.map(w=>`<div class="row"><span style="font-size:26px;width:34px;text-align:center;flex:none">${w.e}</span><span class="t"><b>${w.b}</b><span>${w.s}</span></span></div>`).join(''):'<div class="row"><span class="t"><b>Diesmal kein neuer Erfolg</b><span>Nächste Woche klappt es bestimmt.</span></span></div>'}</div>
+ <div class="sec">Die Woche im Einzelnen</div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+ ${card('var(--fin)','wallet','Geld',eur0.format(R.spent),[['Ausgaben (ohne Fixkosten)',eur.format(R.spent)],R.top?['Größte Kategorie',`${esc(cat(R.top[0]).name)} · ${eur0.format(R.top[1])}`]:null,diff!=null?['Vorwoche',`${eur0.format(R.spentP)} <span style="color:${diff<=0?'var(--gym)':'var(--warn)'}">(${diff<=0?'−':'+'}${eur0.format(Math.abs(diff))})</span>`]:null])}
+ ${card('var(--gym)','gym','Training',R.gym+'×',[['Ziel pro Woche',`${g}× ${R.gym>=g?'✓':''}`],['Vorwoche',R.gymP+'×']])}
+ ${card('var(--read)','book','Lesen',R.rd.length+' '+(R.rd.length===1?'Tag':'Tage'),[['Lesezeit',R.readMins>=60?`${n1(R.readMins/60)} Std.`:R.readMins+' Min'],['Fertig gelesen',R.books.length?R.books.map(b=>esc(b.title)).join(', '):'–']])}
+ ${card('var(--body)','scale','Gewicht',R.wNow!=null?n1(R.wNow)+' kg':'–',[['Ø der Woche',R.wNow!=null?n1(R.wNow)+' kg':'nicht gewogen'],wd!=null?['Zur Vorwoche',`<span style="color:${wd<=0?'var(--gym)':'var(--warn)'}">${wd<=0?'−':'+'}${n1(Math.abs(wd))} kg</span>`]:null,R.waist?['Bauchumfang',n1(R.waist.value)+' cm']:null])}
+ ${R.sd.length||list('study').length?card('var(--study)','cap','Studium',R.sd.length+' '+(R.sd.length===1?'Tag':'Tage'),[['Lernzeit',R.studyMins>=60?`${n1(R.studyMins/60)} Std.`:R.studyMins+' Min']]):''}
+ </div>`;
 }
 function vRewards(){
  const x=stats(),l=rewards(),st=S.settings;
@@ -586,7 +648,7 @@ function sGoalAdd(id){
  <label class="f"><span>Betrag (€)</span><input name="amt" inputmode="decimal" placeholder="100" required autofocus></label>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" class="btn ghost full" id="gout">Abheben</button><button class="btn full" style="--c:var(--gym)">Einzahlen</button></div></form>`,s=>{
   const f=s.querySelector('#frm'),go=sign=>{const a=toNum(f.amt.value);if(!(a>0))return bad(f.amt);
-   const before=g.saved;g.saved=Math.max(0,Math.round((g.saved+sign*a)*100)/100);put(g);close();
+   const before=g.saved;g.saved=Math.max(0,Math.round((g.saved+sign*a)*100)/100);if(g.saved>=g.target&&before<g.target)g.reached=today();else if(g.saved<g.target)delete g.reached;put(g);close();
    toast(g.saved>=g.target&&before<g.target?`🎉 Sparziel erreicht: ${g.name}`:sign>0?`${eur.format(a)} eingezahlt`:`${eur.format(a)} abgehoben`)};
   f.onsubmit=e=>{e.preventDefault();go(1)};s.querySelector('#gout').onclick=()=>go(-1)});
 }
@@ -919,9 +981,9 @@ function trashCard(){const l=trashItems();
  return `<div class="card" style="margin-top:14px"><h2>Zuletzt gelöscht</h2><p class="small mute" style="margin-top:-6px">Gelöschte Einträge der letzten 60 Tage. Tipp auf Wiederherstellen holt sie zurück.</p>
  ${l.length?`<div class="list" style="background:var(--bg);margin:0">${l.map(x=>`<div class="li"><div class="d"><b>${esc(x.b)}</b><span>${esc(x.s)} · ${esc(x.a)}</span></div><button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" data-restore="${x.k}:${x.id}">Wiederherstellen</button></div>`).join('')}</div>`:'<p class="mute small">Nichts gelöscht.</p>'}</div>`}
 function restoreFx(id){const f=S.fixed[id];if(!f)return;delete f.to;f.del=false;delete f.ended;f.u=Date.now();save();render()}
-const VIEWS={home:vHome,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet};
+const VIEWS={home:vHome,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet};
 function render(){
- const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':a.id;
+ const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':a.id;
  $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>`<a href="#${x.id}" class="${x.id===navId?'on':''}" style="--c:${x.c}" ${x.id===navId?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`).join('');
  $('#main').innerHTML=VIEWS[view]?VIEWS[view]():VIEWS.home();
  if(view==='training')calcSteps();
@@ -1055,7 +1117,7 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
@@ -1070,6 +1132,7 @@ document.addEventListener('click',e=>{
  if(g.dataset.rw)return sReward(g.dataset.rw);
  if(g.dataset.badge)return sBadge(g.dataset.badge);
  if(g.dataset.mod)return sModule(g.dataset.mod);
+ if(g.dataset.wk){const l=wrLatest(),n=addDays(wrWeek||l,7*+g.dataset.wk);wrWeek=n>l?l:n;return render()}
  if(g.dataset.goal)return sGoal(g.dataset.goal);
  if(g.dataset.gadd)return sGoalAdd(g.dataset.gadd);
  if(g.dataset.toabo){close();return toAbo(g.dataset.toabo)}
