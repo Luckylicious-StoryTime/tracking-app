@@ -54,8 +54,7 @@ nav .brand{display:none}
 .card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:14px}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:1000px){.grid.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:1299px){.grid.tiles .tile.wide{grid-column:1/-1;min-height:140px}.tile.wide .dots{grid-template-columns:repeat(14,12px);gap:6px}}
-@media(min-width:1300px){.grid.tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.grid.tiles .tile.wide{grid-column:1/-1;min-height:140px}.tile.wide .dots{grid-template-columns:repeat(14,12px);gap:6px}
 .cal button.part{background:color-mix(in srgb,var(--c) 30%,var(--soft))}
 .tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:172px;border-radius:var(--r);padding:16px;color:#fff;background:var(--c);text-align:left;text-decoration:none;overflow:hidden;transition:transform .15s}
 .tile:active{transform:scale(.98)}
@@ -159,7 +158,7 @@ nav .brand{display:none}
 .dpt .wkd div{text-align:center;font-size:11px;font-weight:600;color:var(--mute)}
 .dpt .wkd .shc{width:100%;max-width:64px;margin:4px auto 0;height:40px;font-size:17px}
 .dpt .wkd .td .shc{box-shadow:inset 0 0 0 2.5px var(--ink)}
-@media(min-width:1000px){.grid.tiles .dpt{grid-column:span 2}}
+
 .chart{position:relative}
 .chart svg{width:100%;display:block}
 .chart .yl{position:absolute;right:0;font-size:11px;color:var(--mute);background:var(--card);padding:0 4px;border-radius:4px}
@@ -410,10 +409,10 @@ function vHome(){
  <a class="tile" href="#training" style="--c:var(--gym)"><div class="lab">${ic('gym')}Training diese Woche</div>
   <div><div class="big">${thisW}×</div><div class="note">${got} von 4 Wochen geschafft</div></div>
   <div class="weeks">${wk.map(w=>`<i class="${w.n>=S.settings.goal?'on':''}" style="height:${Math.min(100,15+w.n*28)}%"></i>`).join('')}</div></a>
- ${dutyTile()}
- <a class="tile" href="#lesen" style="--c:var(--read)"><div class="lab">${ic('book')}Lesen im ${MON[+ym.slice(5)-1]}</div>
+<a class="tile" href="#lesen" style="--c:var(--read)"><div class="lab">${ic('book')}Lesen im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${readM} ${readM===1?'Tag':'Tage'}</div><div class="note">Letzte 14 Tage</div></div>
   <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${rd.has(addDays(t,i-13))?'on':''}"></i>`).join('')}</div></a>
+ ${dutyTile()}
  <a class="tile wide" href="#studium" style="--c:var(--study)"><div class="lab">${ic('cap')}Studium im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${stM} ${stM===1?'Tag':'Tage'}</div><div class="note">${modA.length?modA.length+' Module offen':'Ab 30 Minuten zählt der Tag'}</div></div>
   <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${(smh[addDays(t,i-13)]||0)>=30?'on':''}"></i>`).join('')}</div></a>
