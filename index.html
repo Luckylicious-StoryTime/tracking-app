@@ -615,7 +615,9 @@ function vFix(){return subHead('Fixkosten',true)+fixedView(fin(finYM))}
 function vRate(){return subHead('Sparrate',false)+rateView(finYM)}
 function vCmp(){
  const ym=finYM,rows=[0,-1,-2,-3,-4,-5].map(n=>{const m=addMonths(ym,n);return {m,f:fin(m)}}).filter((x,i)=>!i||x.f.income||x.f.spent||x.f.fixed);
- return subHead('Vormonate',false)+`<div class="list">${rows.map(({m,f})=>`<div class="li"><div class="d"><b>${monthName(m)}</b><span>Budget ${eur0.format(f.income)} · Fixkosten ${eur0.format(f.fixed)} · Ausgaben ${eur0.format(f.spent)}</span></div><div class="a ${f.rest>=0?'plus':''}">${eur0.format(f.rest)}</div></div>`).join('')}</div><p class="small mute">Rechts steht, was am Monatsende übrig war.</p>`;
+ const yr=ym.slice(0,4),ys=[];for(let m=yr+'-01';m<=ym;m=addMonths(m,1)){const f=fin(m);if(f.income||f.spent||f.fixed)ys.push(f)}
+ const tot=ys.reduce((a,f)=>a+f.rest,0),inc=ys.reduce((a,f)=>a+f.income,0);
+ return subHead('Vormonate',false)+`<div class="hero" style="--c:var(--fin);margin-bottom:14px"><div class="small" style="opacity:.9;font-weight:600">Sparpotenzial ${yr} bisher</div><div class="big">${eur0.format(tot)}</div><div class="small" style="opacity:.9;margin-top:6px">${ys.length} ${ys.length===1?'Monat':'Monate'} zusammen${inc?' · Ø Sparrate '+pct(Math.max(0,tot/inc)):''}${ym===ymOf(today())?' · inkl. laufender Monat':''}</div></div><div class="list">${rows.map(({m,f})=>`<div class="li"><div class="d"><b>${monthName(m)}</b><span>Budget ${eur0.format(f.income)} · Fixkosten ${eur0.format(f.fixed)} · Ausgaben ${eur0.format(f.spent)}</span></div><div class="a ${f.rest>=0?'plus':''}">${eur0.format(f.rest)}</div></div>`).join('')}</div><p class="small mute">Rechts steht, was am Monatsende übrig war.</p>`;
 }
 
 const isAbo=f=>f.cat==='abos';
@@ -903,7 +905,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.26</p>`;
+ <p class="small mute">Tracking · Version 0.27</p>`;
 }
 
 function trashItems(){
