@@ -354,10 +354,10 @@ function line(raw,avg,{color,warn,h=150,unit}){
  const path=ps=>ps.map((q,i)=>(i?'L':'M')+X(q.x).toFixed(1)+' '+Y(q.y).toFixed(1)).join('');
  const st='fill="none" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"';
  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">
- ${warn?`<line x1="0" x2="${W}" y1="${Y(warn)}" y2="${Y(warn)}" stroke="var(--warn)" stroke-dasharray="5 5" ${st}/>`:''}
+ ${warn?`<line x1="0" x2="${W}" y1="${Y(warn)}" y2="${Y(warn)}" stroke="var(--bad)" stroke-dasharray="5 5" ${st}/>`:''}
  <path d="${path(raw)}" stroke="${color}" stroke-width="2.5" ${st}/></svg>
  ${warn&&Y(warn)<22?'':`<span class="yl" style="top:0">${n1(y1)} ${unit}</span>`}${warn&&H-Y(warn)<22?'':`<span class="yl" style="bottom:0">${n1(y0)} ${unit}</span>`}
- ${warn?`<span class="yl" style="top:calc(${(Y(warn)/H*100).toFixed(1)}% - 9px);color:var(--warn)">${n0(warn)} ${unit}</span>`:''}</div>
+ ${warn?`<span class="yl" style="top:calc(${(Y(warn)/H*100).toFixed(1)}% - 9px);color:var(--bad)">${n0(warn)} ${unit}</span>`:''}</div>
  <div class="small mute" style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px"><span>${fmtD(raw[0].date)}</span><span>${raw.length} Messungen</span><span>${fmtD(raw[raw.length-1].date)}</span></div>`;
 }
 function spark(pts){
@@ -384,7 +384,7 @@ function vHome(){
  const t=today(),ym=ymOf(t),F=fin(ym),W=series('weight'),B=series('waist');
  const wk=weeksBack(8),thisW=wk[7].n,got=wk.slice(4).filter(w=>w.n>=S.settings.goal).length;
  const rd=dates('read'),readM=[...rd].filter(d=>ymOf(d)===ym).length,smh=studyMin(),stT=smh[t]||0,stM=Object.keys(smh).filter(d=>ymOf(d)===ym&&smh[d]>=30).length,modA=list('module').filter(m=>m.status!=='done');
- const warn=W.lastAvg&&W.lastAvg.y>S.settings.warn;
+ const warn=W.lastAvg&&W.lastAvg.y>=S.settings.warn,warnB=B.last&&B.last.y>=(S.settings.warnWaist??107);
  const weighed=W.last&&W.last.date===t,readT=rd.has(t),gymT=dates('training').has(t);
  const lastWaist=B.last?dayNo(t)-B.last.x:99;
  const d=new Date(),hello=d.getHours()<11?'Guten Morgen':d.getHours()<18?'Hallo':'Guten Abend';
@@ -402,8 +402,8 @@ function vHome(){
  <a class="tile" href="#finanzen" style="--c:var(--fin)"><div class="lab">${ic('wallet')}Rest im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${eur0.format(F.rest)}</div><div class="note">von ${eur0.format(F.income)} Budget</div></div>
   <div><div class="bar"><i style="width:${(used*100).toFixed(0)}%"></i></div><div class="note" style="margin-top:6px">${F.rate!=null?'Sparrate '+pct(Math.max(0,F.rate)):'Noch keine Einnahmen'}</div></div></a>
- <a class="tile" href="#koerper" style="--c:${warn?'var(--warn)':'var(--body)'}"><div class="lab">${ic('scale')}Gewicht</div>
-  <div><div class="big">${W.lastAvg?n1(W.lastAvg.y)+' kg':'–'}</div><div class="note">${warn?'Über '+n0(S.settings.warn)+' kg · ':''}Bauch ${B.last?n1(B.last.y)+' cm':'–'}</div></div>
+ <a class="tile" href="#koerper" style="--c:${warn||warnB?'var(--bad)':'var(--body)'}"><div class="lab">${ic('scale')}Gewicht</div>
+  <div><div class="big">${W.lastAvg?n1(W.lastAvg.y)+' kg':'–'}</div><div class="note">${warn?'⚠ über '+n0(S.settings.warn)+' kg · ':''}Bauch ${B.last?n1(B.last.y)+' cm':'–'}${warnB?' ⚠':''}</div></div>
   ${spark(W.avg.slice(-30))}</a>
  <a class="tile" href="#training" style="--c:var(--gym)"><div class="lab">${ic('gym')}Training diese Woche</div>
   <div><div class="big">${thisW}×</div><div class="note">${got} von 4 Wochen geschafft</div></div>
@@ -824,21 +824,21 @@ function rateView(ym){
  <p class="small mute">Sparrate = (Einnahmen − Fixkosten − Ausgaben) ÷ Einnahmen. Der Jahresdurchschnitt rechnet alle Monate zusammen, große Monate zählen also mehr. Der laufende Monat ist noch nicht abgeschlossen.</p>`;
 }
 function vBody(){
- const W=series('weight'),B=series('waist'),warn=S.settings.warn;
- const over=W.lastAvg&&W.lastAvg.y>warn;
+ const W=series('weight'),B=series('waist'),warn=S.settings.warn,warnW=S.settings.warnWaist??107;
+ const over=W.lastAvg&&W.lastAvg.y>=warn,overB=B.last&&B.last.y>=warnW;
  const recent=[...list('weight'),...list('waist')].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.u-a.u).slice(0,20);
  const chg=(s,days)=>{if(!s.lastAvg)return null;const ref=s.avg.filter(p=>p.x<=s.lastAvg.x-days).pop();return ref?s.lastAvg.y-ref.y:null};
  const cW=chg(W,30),cB=chg(B,30);
  const sgn=v=>v==null?'':`${v>0?'+':v<0?'−':'±'}${n1(Math.abs(v))}`;
  return demoBar()+head('Körper','Nur beobachten, kein Ziel',`<button class="btn" style="--c:var(--body)" data-act="body">${ic('plus')}Eintragen</button>`)+
  `<div class="grid" style="margin-bottom:14px">
-  <div class="hero" style="--c:var(--body);margin:0"><div class="small" style="font-weight:600;opacity:.9">Bauchumfang</div><div class="big">${B.last?n1(B.last.y):'–'}<span style="font-size:20px"> cm</span></div><div class="small" style="opacity:.9;margin-top:6px">${cB!=null?sgn(cB)+' cm in 30 Tagen':'Einmal pro Woche messen reicht'}</div></div>
-  <div class="hero" style="--c:${over?'var(--warn)':'var(--body)'};margin:0"><div class="small" style="font-weight:600;opacity:.9">Gewicht</div><div class="big">${W.lastAvg?n1(W.lastAvg.y):'–'}<span style="font-size:20px"> kg</span></div><div class="small" style="opacity:.9;margin-top:6px">${over?'Über der Warnschwelle von '+n0(warn)+' kg':cW!=null?sgn(cW)+' kg in 30 Tagen':'Warnschwelle '+n0(warn)+' kg'}</div></div>
+  <div class="hero" style="--c:${overB?'var(--bad)':'var(--body)'};margin:0"><div class="small" style="font-weight:600;opacity:.9">Bauchumfang</div><div class="big" style="white-space:nowrap">${B.last?n1(B.last.y):'–'}<span style="font-size:20px"> cm</span></div><div class="small" style="opacity:.9;margin-top:6px">${overB?'Warnschwelle '+n0(warnW)+' cm erreicht':cB!=null?sgn(cB)+' cm in 30 Tagen':'Warnschwelle '+n0(warnW)+' cm'}</div></div>
+  <div class="hero" style="--c:${over?'var(--bad)':'var(--body)'};margin:0"><div class="small" style="font-weight:600;opacity:.9">Gewicht</div><div class="big">${W.lastAvg?n1(W.lastAvg.y):'–'}<span style="font-size:20px"> kg</span></div><div class="small" style="opacity:.9;margin-top:6px">${over?'Warnschwelle '+n0(warn)+' kg erreicht':cW!=null?sgn(cW)+' kg in 30 Tagen':'Warnschwelle '+n0(warn)+' kg'}</div></div>
  </div>
  ${(()=>{const R=[[90,'3 Monate'],[365,'1 Jahr'],[0,'Alles']],cut=a=>bodyRange?a.filter(p=>p.x>dayNo(today())-bodyRange):a;
  return `<div class="chips" style="margin-bottom:12px;--c:var(--body)">${R.map(([d,l])=>`<button type="button" data-brange="${d}" class="${d===bodyRange?'on':''}">${l}</button>`).join('')}</div>
- <div class="split"><div class="card"><h2>Bauchumfang</h2>${line(cut(B.raw),null,{color:'var(--body)',unit:'cm',h:190})}</div>
- <div class="card"><h2>Gewicht</h2>${line(cut(W.raw),null,{color:over?'var(--warn)':'var(--body)',warn,unit:'kg',h:190})}</div></div>`})()}
+ <div class="split"><div class="card"><h2>Bauchumfang</h2>${line(cut(B.raw),null,{color:overB?'var(--bad)':'var(--body)',warn:warnW,unit:'cm',h:190})}</div>
+ <div class="card"><h2>Gewicht</h2>${line(cut(W.raw),null,{color:over?'var(--bad)':'var(--body)',warn,unit:'kg',h:190})}</div></div>`})()}
  <div class="sec">Letzte Einträge</div><div class="list">${recent.map(e=>`<div class="li"><div class="d"><b>${e.t==='weight'?'Gewicht':'Bauchumfang'}</b><span>${fmtDay(e.date)}</span></div><div class="a">${n1(e.value)} ${e.t==='weight'?'kg':'cm'}</div><button class="x" data-del="${e.id}" aria-label="Löschen">${ic('trash')}</button></div>`).join('')||'<div class="li mute">Noch nichts eingetragen.</div>'}</div>`;
 }
 
@@ -1202,7 +1202,7 @@ function vSet(){
  `<div class="split"><div class="card"><h2>Einstellungen</h2>
   <label class="f"><span>Dein Name</span><input id="p0" value="${esc(st.people[0])}"></label>
   <label class="f"><span>Name deiner Frau (für Einnahmen)</span><input id="p1" value="${esc(st.people[1])}"></label>
-  <label class="f"><span>Warnschwelle Gewicht (kg)</span><input id="warn" inputmode="decimal" value="${n1(st.warn)}"></label>
+  <div class="pair"><label class="f"><span>Warnschwelle Gewicht (kg)</span><input id="warn" inputmode="decimal" value="${n1(st.warn)}"></label><label class="f"><span>Warnschwelle Bauch (cm)</span><input id="warnB" inputmode="decimal" value="${n1(st.warnWaist??107)}"></label></div>
   <label class="f"><span>Trainings pro Woche, die als geschafft zählen</span><select id="goal">${[1,2,3].map(n=>`<option ${n===st.goal?'selected':''}>${n}</option>`).join('')}</select></label>
   <div class="pair"><label class="f"><span>Punkte pro Training</span><input id="pg" inputmode="numeric" value="${st.ptsGym}"></label><label class="f"><span>Punkte pro Lesetag</span><input id="pr" inputmode="numeric" value="${st.ptsRead}"></label></div>
   <div class="pair"><label class="f"><span>Punkte pro Studiumeinheit (30 Min)</span><input id="ps" inputmode="numeric" value="${st.ptsStudy??3}"></label><label class="f"><span>Punkte pro Modul</span><input id="pm" inputmode="numeric" value="${st.ptsModule??25}"></label></div>
@@ -1218,7 +1218,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.35</p>`;
+ <p class="small mute">Tracking · Version 0.36</p>`;
 }
 
 function trashItems(){
@@ -1409,7 +1409,7 @@ document.addEventListener('click',e=>{
  if(g.dataset.delsheet){close();const x=S.entries[g.dataset.delsheet];return remove(g.dataset.delsheet,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.hasAttribute('data-close'))return close();
  if(g.dataset.confirm)return sConfirm(g.dataset.confirm);
- if(g.id==='saveSet'){const w=toNum($('#warn').value);S.settings.people=[$('#p0').value.trim()||'Ich',$('#p1').value.trim()||'Partnerin'];if(w>0)S.settings.warn=w;S.settings.goal=+$('#goal').value;{const a=Math.round(toNum($('#pg').value)),b=Math.round(toNum($('#pr').value));if(a>=0)S.settings.ptsGym=a;if(b>=0)S.settings.ptsRead=b;const c2=Math.round(toNum($('#ps').value)),d2=Math.round(toNum($('#pm').value));if(c2>=0)S.settings.ptsStudy=c2;if(d2>=0)S.settings.ptsModule=d2;[['gt','gTrain'],['gr','gRead'],['gs','gStudy']].forEach(([i,k])=>{const v=Math.round(toNum($('#'+i).value));if(v>0)S.settings[k]=v})}S.settings.u=Date.now();save();render();return toast('Gespeichert')}
+ if(g.id==='saveSet'){const w=toNum($('#warn').value);S.settings.people=[$('#p0').value.trim()||'Ich',$('#p1').value.trim()||'Partnerin'];if(w>0)S.settings.warn=w;{const wb=toNum($('#warnB').value);if(wb>0)S.settings.warnWaist=wb}S.settings.goal=+$('#goal').value;{const a=Math.round(toNum($('#pg').value)),b=Math.round(toNum($('#pr').value));if(a>=0)S.settings.ptsGym=a;if(b>=0)S.settings.ptsRead=b;const c2=Math.round(toNum($('#ps').value)),d2=Math.round(toNum($('#pm').value));if(c2>=0)S.settings.ptsStudy=c2;if(d2>=0)S.settings.ptsModule=d2;[['gt','gTrain'],['gr','gRead'],['gs','gStudy']].forEach(([i,k])=>{const v=Math.round(toNum($('#'+i).value));if(v>0)S.settings[k]=v})}S.settings.u=Date.now();save();render();return toast('Gespeichert')}
  if(g.id==='exp'){const txt=JSON.stringify(S);navigator.clipboard.writeText(txt).then(()=>toast('Sicherung kopiert')).catch(()=>{sheet(sheetHead('Sicherung')+`<p class="small mute">Alles markieren und kopieren:</p><textarea readonly>${esc(txt)}</textarea>`)});return}
  if(g.id==='dl'){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=`tracking-sicherung-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast('Sicherung gespeichert')}catch(err){toast('Herunterladen geht hier nicht, nutze Kopieren')}return}
 });
