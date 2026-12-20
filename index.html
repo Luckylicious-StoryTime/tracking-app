@@ -677,7 +677,8 @@ function vRewards(){
    return `<button data-badge="${b.id}" style="grid-column:span 2;border-radius:18px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;text-align:left;padding:10px 12px;min-height:82px;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--rw)':'background:var(--soft);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rw) 35%,transparent)'}"><div style="display:flex;width:100%;align-items:center;gap:8px"><span style="font-size:26px;${on?'':'filter:grayscale(1);opacity:.5'}">${b.e}</span><span style="flex:1"></span><b style="font-size:17px;color:var(--rw)">+${bPts(b)}</b></div><b style="font-size:13px;line-height:1.15">${b.n}</b><span class="small mute" style="font-size:11.5px;line-height:1.2">${on?'Meilenstein geschafft 🎉':'Meilenstein'+(prog?' · '+prog:'')}</span></button>`}
   return `<button data-badge="${b.id}" style="aspect-ratio:1;border-radius:18px;display:grid;place-items:center;text-align:center;padding:6px;font-size:11.5px;font-weight:700;line-height:1.15;${on?'background:var(--card);box-shadow:inset 0 0 0 2px var(--read)':'background:var(--soft);color:var(--mute)'}"><div><div style="font-size:24px;${on?'':'filter:grayscale(1);opacity:.45'}">${b.e}</div>${b.n}<div style="font-weight:600;margin-top:3px;color:${on?'var(--rw)':'inherit'}">+${bPts(b)}${b.rep?(on?` · ${x[b.rep]}×`:' je Woche'):''}</div></div></button>`}).join('')}</div>
  <p class="small mute">Tipp auf einen Meilenstein oder ein Abzeichen, um seine Punkte zu ändern.</p>
- <p class="small mute">Bisher ${x.earned} Punkte verdient (${x.gym} Trainings, ${x.read} Lesetage, ${x.modulesDone} Module, ${x.bonus} aus Abzeichen und Meilensteinen), ${x.spent} eingelöst.</p>`;
+ <p class="small mute">Bisher ${x.earned} Punkte verdient (${x.gym} Trainings, ${x.read} Lesetage, ${x.modulesDone} Module, ${x.bonus} aus Abzeichen und Meilensteinen), ${x.spent} eingelöst.</p>
+ ${pointsLog(x)}`;
 }
 function sReward(id){
  const r=id?S.entries[id]:null;
@@ -688,6 +689,19 @@ function sReward(id){
  <button class="btn full" style="--c:var(--rw)">Speichern</button>${editBtns(id)}</form>`,s=>{
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),c=Math.round(toNum(fd.get('cost')));if(!(c>0))return bad(e.target.cost);
    put({...(r||{}),t:'reward',name:fd.get('name').trim(),cost:c,date:r?.date||today()});close();toast('Belohnung gespeichert')}});
+}
+function pointsLog(x){
+ const st=S.settings,ev=[];
+ dates('training').forEach(d=>ev.push({d,e:'🏋️',n:'Training',p:st.ptsGym}));
+ const rm=readMin();Object.keys(rm).forEach(d=>ev.push({d,e:'📖',n:`Lesen · ${rm[d]} Min`,p:readPts(rm[d])}));
+ const sm=studyMin();Object.keys(sm).forEach(d=>{const p=studyPts(sm[d]);if(p)ev.push({d,e:'🎓',n:`Studium · ${sm[d]} Min`,p})});
+ list('module').filter(m=>m.status==='done').forEach(m=>ev.push({d:m.date,e:'✅',n:`Modul geschafft: ${m.name}`,p:st.ptsModule??25}));
+ list('redeem').forEach(r=>ev.push({d:r.date,e:'🎁',n:r.name,p:-r.cost}));
+ ev.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+ const l=ev.slice(0,40);
+ return `<details class="card" style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center">Wofür gab es Punkte?<span class="small mute">aufklappen ▾</span></summary>
+ <div class="list" style="margin-top:12px">${l.map(v=>`<div class="li"><span style="font-size:20px;flex:none">${v.e}</span><div class="d"><b>${esc(v.n)}</b><span>${fmtDay(v.d)}</span></div><div class="a ${v.p>0?'plus':''}">${v.p>0?'+':'−'}${Math.abs(v.p)}</div></div>`).join('')||'<div class="li mute">Noch keine Punkte.</div>'}</div>
+ <p class="small mute" style="margin:10px 0 0">Die letzten ${l.length} Buchungen. Dazu kommen ${x.bonus} Punkte aus Abzeichen und Meilensteinen (siehe oben).</p></details>`;
 }
 function sSpend(){
  const x=stats();
@@ -1457,7 +1471,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.37</p>`;
+ <p class="small mute">Tracking · Version 0.38</p>`;
 }
 
 function trashItems(){
