@@ -541,7 +541,7 @@ function rewardTile(){
 }
 /* ---------- Wochenrückblick ---------- */
 let wrWeek=null;
-function wrLatest(){const n=new Date(),m=monday(today());return n.getDay()===0&&n.getHours()>=18?m:addDays(m,-7)}
+function wrLatest(){const n=new Date(),m=monday(today());return n.getDay()===0&&n.getHours()*60+n.getMinutes()>=21*60+30?m:addDays(m,-7)}
 function wkLabel(mon,short){const a=parse(mon),b=parse(addDays(mon,6));
  if(short)return `${a.getDate()}.${a.getMonth()===b.getMonth()?'':(a.getMonth()+1)+'.'}–${b.getDate()}.${b.getMonth()+1}.`;
  return a.getMonth()===b.getMonth()?`${a.getDate()}.–${b.getDate()}. ${MON[b.getMonth()]}`:`${a.getDate()}. ${MON[a.getMonth()].slice(0,3)} – ${b.getDate()}. ${MON[b.getMonth()].slice(0,3)}`}
@@ -1218,7 +1218,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.36</p>`;
+ <p class="small mute">Tracking · Version 0.37</p>`;
 }
 
 function trashItems(){
