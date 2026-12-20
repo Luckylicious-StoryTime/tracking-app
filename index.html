@@ -565,7 +565,10 @@ function stats(){
  let perfGymMonths=0;{const gm=[...new Set([...g].map(ymOf))].filter(m=>m<cur);gm.forEach(m=>{const ws=[];for(let d=m+'-01';ymOf(d)===m;d=addDays(d,1))if(parse(d).getDay()===1)ws.push(d);if(ws.length&&ws.every(w=>weekCount(w)>=st.goal))perfGymMonths++})}
  const x={triDays,weekendGym,bestReadMinMonth,goalsDone,rateRun,perfGymMonths,studyDays:sDays.length,studyRun,studyHours:studyMins/60,modulesDone,minWaist,minWeight,base,booksDone:bd.length,bestBookYear:Math.max(0,...Object.values(by)),readRun,bonusWeeks,weeks2,combo,weighDays,bestRate,gym:g.size,read:r.size,earned:base,spent,redeemed:redeemed.length,bestReadMonth:Math.max(0,...Object.values(byM)),perfectMonth:perfect,bestRun,days:all.length?dayNo(today())-dayNo(all[0]):0};
  let bonus=0;for(let i=0;i<6;i++){const nb=BADGES.filter(b=>b.ok(x)).reduce((a,b)=>a+bPts(b)*(b.rep?x[b.rep]:1),0);x.earned=base+nb;if(nb===bonus)break;bonus=nb}
- x.bonus=bonus;x.points=x.earned-spent;return x;
+ x.bonus=bonus;x.points=x.earned-spent;
+ {const bd=S.settings.bDates||{},first=!S.settings.bDates,t=today();let ch=first;BADGES.forEach(b=>{if(!b.ok(x))return;const k=b.rep?b.id+':'+x[b.rep]:b.id;if(b.rep){for(let i=1;i<=x[b.rep];i++){const kk=b.id+':'+i;if(!bd[kk]){bd[kk]=first?'alt':t;ch=true}}}else if(!bd[k]){bd[k]=first?'alt':t;ch=true}});
+  if(ch){S.settings.bDates=bd;S.settings.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
+ return x;
 }
 const bPts=b=>{const o=(S.settings.badgePts||{})[b.id];return o!=null?o:b.p};
 const rewards=()=>list('reward').sort((a,b)=>a.cost-b.cost);
@@ -703,11 +706,12 @@ function pointsLog(x){
  const sm=studyMin();Object.keys(sm).forEach(d=>{const p=studyPts(sm[d]);if(p)ev.push({d,e:'🎓',n:`Studium · ${sm[d]} Min`,p})});
  list('module').filter(m=>m.status==='done').forEach(m=>ev.push({d:m.date,e:'✅',n:`Modul geschafft: ${m.name}`,p:st.ptsModule??25}));
  list('redeem').forEach(r=>ev.push({d:r.date,e:'🎁',n:r.name,p:-r.cost}));
+ const bd=st.bDates||{};Object.entries(bd).forEach(([k,d])=>{const[id,n]=k.split(':'),b=BADGES.find(z=>z.id===id);if(!b||!b.ok(x)||(n&&+n>x[b.rep]))return;ev.push({d:d==='alt'?'':d,e:b.e,n:(b.big?'Meilenstein: ':'Abzeichen: ')+b.n+(n?` (${n}.)`:''),p:bPts(b)})});
  ev.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
- const l=ev.slice(0,40);
+ const dated=ev.filter(v=>v.d),old=ev.filter(v=>!v.d),l=[...dated.slice(0,40),...old];
  return `<details class="card" style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center">Wofür gab es Punkte?<span class="small mute">aufklappen ▾</span></summary>
- <div class="list" style="margin-top:12px">${l.map(v=>`<div class="li"><span style="font-size:20px;flex:none">${v.e}</span><div class="d"><b>${esc(v.n)}</b><span>${fmtDay(v.d)}</span></div><div class="a ${v.p>0?'plus':''}">${v.p>0?'+':'−'}${Math.abs(v.p)}</div></div>`).join('')||'<div class="li mute">Noch keine Punkte.</div>'}</div>
- <p class="small mute" style="margin:10px 0 0">Die letzten ${l.length} Buchungen. Dazu kommen ${x.bonus} Punkte aus Abzeichen und Meilensteinen (siehe oben).</p></details>`;
+ <div class="list" style="margin-top:12px">${l.map(v=>`<div class="li"><span style="font-size:20px;flex:none">${v.e}</span><div class="d"><b>${esc(v.n)}</b><span>${v.d?fmtDay(v.d):'schon vorher erreicht'}</span></div><div class="a ${v.p>0?'plus':''}">${v.p>0?'+':'−'}${Math.abs(v.p)}</div></div>`).join('')||'<div class="li mute">Noch keine Punkte.</div>'}</div>
+ <p class="small mute" style="margin:10px 0 0">Die letzten ${l.length} Buchungen, inklusive Abzeichen und Meilensteine.</p></details>`;
 }
 function sSpend(){
  const x=stats();
@@ -1477,7 +1481,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.39</p>`;
+ <p class="small mute">Tracking · Version 0.40</p>`;
 }
 
 function trashItems(){
