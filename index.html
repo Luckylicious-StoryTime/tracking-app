@@ -337,7 +337,7 @@ function fin(ym){
 function series(t){
  const by={};list(t).forEach(e=>{const o=by[e.date];if(!o||e.u>o.u)by[e.date]=e});
  const raw=Object.values(by).sort((a,b)=>a.date<b.date?-1:1).map(e=>({x:dayNo(e.date),y:e.value,date:e.date,id:e.id}));
- const avg=raw.map(p=>{const w=raw.filter(q=>q.x<=p.x&&q.x>p.x-7);return {x:p.x,y:w.reduce((s,q)=>s+q.y,0)/w.length,date:p.date}});
+ const avg=raw;
  return {raw,avg,last:raw[raw.length-1],lastAvg:avg[avg.length-1]};
 }
 const dates=t=>new Set(list(t).map(e=>e.date));
@@ -355,11 +355,9 @@ function line(raw,avg,{color,warn,h=150,unit}){
  const st='fill="none" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"';
  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">
  ${warn?`<line x1="0" x2="${W}" y1="${Y(warn)}" y2="${Y(warn)}" stroke="var(--warn)" stroke-dasharray="5 5" ${st}/>`:''}
- <path d="${path(raw)}" stroke="${color}" stroke-opacity=".3" stroke-width="1.5" ${st}/>
- <path d="${path(avg)}" stroke="${color}" stroke-width="3" ${st}/></svg>
- <span class="yl" style="top:0">${n1(y1)} ${unit}</span>${warn&&H-Y(warn)<22?'':`<span class="yl" style="bottom:0">${n1(y0)} ${unit}</span>`}
- ${warn?`<span class="yl" style="top:calc(${(Y(warn)/H*100).toFixed(1)}% - 9px);color:var(--warn)">${n0(warn)} ${unit}</span>`:''}</div>
- <p class="small mute" style="margin:8px 0 0">Dicke Linie: Mittel der letzten 7 Tage · dünn: einzelne Messungen</p>`;
+ <path d="${path(raw)}" stroke="${color}" stroke-width="2.5" ${st}/></svg>
+ ${warn&&Y(warn)<22?'':`<span class="yl" style="top:0">${n1(y1)} ${unit}</span>`}${warn&&H-Y(warn)<22?'':`<span class="yl" style="bottom:0">${n1(y0)} ${unit}</span>`}
+ ${warn?`<span class="yl" style="top:calc(${(Y(warn)/H*100).toFixed(1)}% - 9px);color:var(--warn)">${n0(warn)} ${unit}</span>`:''}</div>`;
 }
 function spark(pts){
  if(pts.length<2)return '';
@@ -403,7 +401,7 @@ function vHome(){
  <a class="tile" href="#finanzen" style="--c:var(--fin)"><div class="lab">${ic('wallet')}Rest im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${eur0.format(F.rest)}</div><div class="note">von ${eur0.format(F.income)} Budget</div></div>
   <div><div class="bar"><i style="width:${(used*100).toFixed(0)}%"></i></div><div class="note" style="margin-top:6px">${F.rate!=null?'Sparrate '+pct(Math.max(0,F.rate)):'Noch keine Einnahmen'}</div></div></a>
- <a class="tile" href="#koerper" style="--c:${warn?'var(--warn)':'var(--body)'}"><div class="lab">${ic('scale')}Gewicht, Ø 7 Tage</div>
+ <a class="tile" href="#koerper" style="--c:${warn?'var(--warn)':'var(--body)'}"><div class="lab">${ic('scale')}Gewicht</div>
   <div><div class="big">${W.lastAvg?n1(W.lastAvg.y)+' kg':'–'}</div><div class="note">${warn?'Über '+n0(S.settings.warn)+' kg · ':''}Bauch ${B.last?n1(B.last.y)+' cm':'–'}</div></div>
   ${spark(W.avg.slice(-30))}</a>
  <a class="tile" href="#training" style="--c:var(--gym)"><div class="lab">${ic('gym')}Training diese Woche</div>
@@ -833,7 +831,7 @@ function vBody(){
  return demoBar()+head('Körper','Nur beobachten, kein Ziel',`<button class="btn" style="--c:var(--body)" data-act="body">${ic('plus')}Eintragen</button>`)+
  `<div class="grid" style="margin-bottom:14px">
   <div class="hero" style="--c:var(--body);margin:0"><div class="small" style="font-weight:600;opacity:.9">Bauchumfang</div><div class="big">${B.last?n1(B.last.y):'–'}<span style="font-size:20px"> cm</span></div><div class="small" style="opacity:.9;margin-top:6px">${cB!=null?sgn(cB)+' cm in 30 Tagen':'Einmal pro Woche messen reicht'}</div></div>
-  <div class="hero" style="--c:${over?'var(--warn)':'var(--body)'};margin:0"><div class="small" style="font-weight:600;opacity:.9">Gewicht, Ø 7 Tage</div><div class="big">${W.lastAvg?n1(W.lastAvg.y):'–'}<span style="font-size:20px"> kg</span></div><div class="small" style="opacity:.9;margin-top:6px">${over?'Über der Warnschwelle von '+n0(warn)+' kg':cW!=null?sgn(cW)+' kg in 30 Tagen':'Warnschwelle '+n0(warn)+' kg'}</div></div>
+  <div class="hero" style="--c:${over?'var(--warn)':'var(--body)'};margin:0"><div class="small" style="font-weight:600;opacity:.9">Gewicht</div><div class="big">${W.lastAvg?n1(W.lastAvg.y):'–'}<span style="font-size:20px"> kg</span></div><div class="small" style="opacity:.9;margin-top:6px">${over?'Über der Warnschwelle von '+n0(warn)+' kg':cW!=null?sgn(cW)+' kg in 30 Tagen':'Warnschwelle '+n0(warn)+' kg'}</div></div>
  </div>
  <div class="split"><div class="card"><h2>Bauchumfang</h2>${line(B.raw.slice(-26),B.avg.slice(-26),{color:'var(--body)',unit:'cm'})}</div>
  <div class="card"><h2>Gewicht</h2>${line(W.raw.slice(-90),W.avg.slice(-90),{color:over?'var(--warn)':'var(--body)',warn,unit:'kg'})}</div></div>
@@ -1216,7 +1214,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.32</p>`;
+ <p class="small mute">Tracking · Version 0.33</p>`;
 }
 
 function trashItems(){
