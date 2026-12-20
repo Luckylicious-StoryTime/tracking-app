@@ -19,7 +19,7 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f4f8,#0d0e13);--card:light-dark(#fff,#191b23);--ink:light-dark(#14161c,#f1f2f6);--mute:light-dark(#686d7d,#979cab);--line:light-dark(#e3e5ed,#2a2d39);--soft:light-dark(#eceef4,#22252f);
---fin:#4b56d2;--abo:#e0569a;--rw:#8a4fd8;--body:#1f8fd1;--gym:#1fa463;--read:#e8930c;--study:#c8457f;--warn:#f26a1b;--bad:#e0464b;
+--fin:#4b56d2;--abo:#e0569a;--rw:#8a4fd8;--body:#1f8fd1;--gym:#1fa463;--read:#e8930c;--study:#c8457f;--warn:#f26a1b;--tv:#0e9f9a;--bad:#e0464b;
 --r:22px;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -196,6 +196,42 @@ nav .brand{display:none}
 @media(min-width:820px){.toast{bottom:28px}}
 textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);font:13px/1.4 ui-monospace,monospace;color:var(--ink)}
 .stack{display:grid;gap:10px}
+/* Serien */
+.sv-cv{position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#19c3b8,#0b5468);box-shadow:0 4px 14px rgba(20,22,28,.18);display:grid;place-items:center;color:#fff}
+.sv-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.sv-cv .sv-in{font:800 30px "Inter Tight",Inter,sans-serif;opacity:.9}
+.sv-bd{position:absolute;z-index:2;left:6px;bottom:6px;background:rgba(10,12,16,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:8px;white-space:nowrap}
+.sv-pb{display:block;height:4px;background:var(--soft);border-radius:4px;overflow:hidden}.sv-pb i{display:block;height:100%;background:var(--tv);border-radius:4px}
+.sv-sec{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:700;margin:24px 2px 10px}.sv-sec span{font-size:13px;font-weight:500;color:var(--mute)}
+.sv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 11px}
+.sv-grid.sm{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px}.sv-grid.sm .nm{font-size:12px;font-weight:500;color:var(--mute)}
+.sv-gi{color:inherit;text-decoration:none;display:block}
+.sv-gi .nm{font-size:13.5px;font-weight:600;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-gi .ep{font-size:12px;color:var(--mute);margin:1px 0 5px}
+.sv-hero{position:relative;border-radius:var(--r);overflow:hidden;background:linear-gradient(160deg,#0f6f78,#0b2f45)}
+.sv-bg{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(26px) saturate(1.3);transform:scale(1.1)}
+.sv-shade{position:absolute;inset:0;background:rgba(6,10,20,.38)}
+.sv-detail{max-width:560px;margin:0 auto}
+.sv-top{position:relative;margin:calc(-1*(var(--sat) + 20px)) -16px 0;padding:calc(var(--sat) + 24px) 16px 22px;overflow:hidden;background:linear-gradient(180deg,#0f6f78,#0b2f45)}
+@media(min-width:820px){.sv-top{margin:0;border-radius:var(--r)}}
+.sv-fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,10,20,.25),transparent 45%,var(--bg) 100%)}
+.sv-round{position:absolute;top:calc(var(--sat) + 16px);margin:0 16px;z-index:3;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center}
+.sv-round svg{width:20px;height:20px}
+.sv-lbl{font-size:13px;color:var(--mute);font-weight:500;margin:0 0 6px 2px}
+.sv-step{display:flex;align-items:center;justify-content:space-between;background:var(--soft);border-radius:16px;padding:6px}
+.sv-step b{font:800 26px "Inter Tight",Inter,sans-serif}
+.sv-step button{width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center}
+.sv-step button svg{width:20px;height:20px}
+.sv-epg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.sv-epg button{height:40px;border-radius:11px;background:var(--soft);color:var(--mute);font-weight:700;font-size:14px}
+.sv-epg button.d{background:var(--tv);color:#fff}
+.sv-epg button.c{background:var(--card);box-shadow:inset 0 0 0 2px var(--tv);color:var(--tv)}
+.sv-ring{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:#fff}
+.sv-ring.ok{background:var(--tv);border-color:var(--tv)}.sv-ring svg{width:14px;height:14px}
+.sv-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.sv-strip a:nth-child(n+5){display:none}
+@media(min-width:600px){.sv-strip{grid-template-columns:repeat(6,minmax(0,1fr))}.sv-strip a:nth-child(n+5){display:block}}
+@media(max-width:819px){nav a{font-size:10px;letter-spacing:-.1px}nav a svg{width:22px;height:22px}}
 </style>
 </head>
 <body>
@@ -256,7 +292,7 @@ music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" 
 star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',coffee:'<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
 pill:'<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="m9.5 9.5 5 5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-hash:'<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',chart:'<path d="M4 19h16"/><path d="m5 15 4-5 4 3 6-7"/>'
+tv:'<rect x="3" y="6.5" width="18" height="13" rx="3"/><path d="m8.5 2.5 3.5 4 3.5-4"/>',cam:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 6-5 4 3 3-2 4 3"/>',hash:'<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',chart:'<path d="M4 19h16"/><path d="m5 15 4-5 4 3 6-7"/>'
 };
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -273,6 +309,7 @@ const AREAS=[
 {id:'training',name:'Training',icon:'gym',c:'var(--gym)'},
 {id:'lesen',name:'Lesen',icon:'book',c:'var(--read)'},
 {id:'studium',name:'Studium',icon:'cap',c:'var(--study)'},
+{id:'serien',name:'Serien',icon:'tv',c:'var(--tv)'},
 {id:'einstellungen',name:'Mehr',icon:'gear',c:'var(--ink)'}];
 
 /* ---------- Daten ---------- */
@@ -417,6 +454,7 @@ function vHome(){
   <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${(smh[addDays(t,i-13)]||0)>=30?'on':''}"></i>`).join('')}</div></a>
  </div>
  <div class="sec">Heute</div><div class="today">${todo.map(x=>`<button class="row ${x.done?'done':''}" style="--c:${x.c}" data-act="${x.act}"><span class="ic">${ic(x.i)}</span><span class="t"><b>${x.b}</b><span>${x.s}</span></span><span class="chk">${x.done?ic('check'):''}</span></button>`).join('')}${trTodayRows()}</div>
+ ${shTile()}
  <div class="sec">Schnell eintragen</div>
  <div class="quick">
   <button data-act="expense" style="--c:var(--fin)"><span>${ic('minus')}</span>Ausgabe</button>
@@ -546,7 +584,7 @@ function wkLabel(mon,short){const a=parse(mon),b=parse(addDays(mon,6));
  if(short)return `${a.getDate()}.${a.getMonth()===b.getMonth()?'':(a.getMonth()+1)+'.'}–${b.getDate()}.${b.getMonth()+1}.`;
  return a.getMonth()===b.getMonth()?`${a.getDate()}.–${b.getDate()}. ${MON[b.getMonth()]}`:`${a.getDate()}. ${MON[a.getMonth()].slice(0,3)} – ${b.getDate()}. ${MON[b.getMonth()].slice(0,3)}`}
 function statsAt(end){const keep=S;S={...S,entries:Object.fromEntries(Object.entries(S.entries).filter(([k,e])=>!e.date||e.date<=end))};try{return stats()}finally{S=keep}}
-function wrHas(mon){const end=addDays(mon,6);return list().some(e=>e.date>=mon&&e.date<=end&&e.t!=='reward'&&e.t!=='shift')}
+function wrHas(mon){const end=addDays(mon,6);return list().some(e=>e.date>=mon&&e.date<=end&&e.t!=='reward'&&e.t!=='shift'&&e.t!=='show')}
 function wr(mon){
  const end=addDays(mon,6),pm=addDays(mon,-7),pe=addDays(mon,-1),inW=(d,a=mon,b=end)=>d&&d>=a&&d<=b;
  const ex=list('expense').filter(e=>inW(e.date)),spent=sum(ex),spentP=sum(list('expense').filter(e=>inW(e.date,pm,pe)));
@@ -1024,6 +1062,156 @@ function sBook(id){
    close();toast(done&&!wasDone?'📚 Glückwunsch, fertig gelesen!':'Gespeichert');celebrate(bb)}});
 }
 
+/* ---------- Serien ---------- */
+let shId=null;
+const shows=()=>list('show').sort((a,b)=>(b.last||b.start||'').localeCompare(a.last||a.start||'')||b.u-a.u);
+const epCount=(x,s)=>(x.seasons||[])[s-1]||0;
+const shEpTxt=x=>{const n=epCount(x,x.s);return `Folge ${x.e}${n?' von '+n:''}`};
+const shProg=x=>{const n=epCount(x,x.s);return n?Math.min(1,(x.e-1)/n):0};
+const shLast=d=>{const f=fmtDay(d);return f==='Heute'||f==='Gestern'?f.toLowerCase():'am '+f.replace(/^\w+, /,'')};
+function svCover(x,o={}){
+ const bd=o.badge?`<span class="sv-bd">${o.badge}</span>`:'';
+ return `<div class="sv-cv" style="${o.w?'width:'+o.w+'px;':''}${o.style||''}">${x.cover?`<img src="${esc(x.cover)}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="sv-in">${esc((x.title||'?').slice(0,1).toUpperCase())}</span>${bd}</div>`;
+}
+const svBack=x=>x.cover?`<img class="sv-bg" src="${esc(x.cover)}" alt="" onerror="this.remove()">`:'';
+function vShows(){
+ const all=shows(),run=all.filter(x=>x.status!=='done'),cur=run.filter(x=>x.status!=='paused'),ym=ymOf(today()),y=today().slice(0,4);
+ const done=all.filter(x=>x.status==='done').sort((a,b)=>(b.date||'').localeCompare(a.date||'')),doneY=done.filter(x=>(x.date||'').startsWith(y)).length;
+ const epM=list('ep').filter(e=>ymOf(e.date)===ym).length,top=cur[0];
+ const sub=all.length?`${cur.length} ${cur.length===1?'läuft':'laufen'} gerade · ${epM} ${epM===1?'Folge':'Folgen'} im ${MON[+ym.slice(5)-1]}`:'Was du gerade schaust, mit Staffel und Folge';
+ const add=`<button data-act="show" aria-label="Serie hinzufügen" style="flex:none;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center"><span style="width:22px;height:22px;display:block">${ic('plus')}</span></button>`;
+ const hero=top?`<div class="sv-hero">${svBack(top)}<div class="sv-shade"></div>
+  <div style="position:relative;display:flex;gap:14px;padding:16px"><a href="#serie-${top.id}" style="width:96px;flex:none">${svCover(top)}</a>
+  <a href="#serie-${top.id}" style="flex:1;min-width:0;display:flex;flex-direction:column;color:#fff;text-decoration:none"><span style="font-size:12px;font-weight:600;opacity:.85;text-transform:uppercase;letter-spacing:.8px">Weiter schauen</span>
+  <b style="font:800 21px/1.2 'Inter Tight',Inter,sans-serif;margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(top.title)}</b>
+  <span style="font-size:14px;opacity:.92;margin-top:2px">Staffel ${top.s} · ${shEpTxt(top)}</span>
+  ${epCount(top,top.s)?`<span class="sv-pb" style="background:rgba(255,255,255,.28);margin-top:10px"><i style="width:${shProg(top)*100}%;background:#fff"></i></span>`:''}
+  ${top.last?`<span style="font-size:12px;opacity:.8;margin-top:5px">Zuletzt ${shLast(top.last)}</span>`:''}</a></div>
+  <div style="position:relative;padding:0 16px 16px"><button class="btn full" style="background:#fff;color:#0b2440;font-size:16px;min-height:50px" data-shw="${top.id}">${ic('check')}Folge ${top.e} gesehen</button></div></div>`:'';
+ const card=x=>`<a href="#serie-${x.id}" class="sv-gi" style="${x.status==='paused'?'opacity:.55':''}">${svCover(x,{badge:x.status==='paused'?'Pausiert':`S${x.s} · F${x.e}`})}<div class="nm">${esc(x.title)}</div><div class="ep">${x.status==='paused'?`S${x.s} · Folge ${x.e}`:shEpTxt(x)}</div>${epCount(x,x.s)?`<div class="sv-pb"><i style="width:${shProg(x)*100}%;${x.status==='paused'?'background:var(--mute)':''}"></i></div>`:''}</a>`;
+ return demoBar()+head('Serien',sub,add)+`<div style="--c:var(--tv)">`+
+ (all.length?hero+
+  (run.length?`<div class="sv-sec">Am Schauen <span>${run.length} ${run.length===1?'Serie':'Serien'}</span></div><div class="sv-grid">${run.map(card).join('')}</div>`:'')+
+  (done.length?`<div class="sv-sec">Fertig geschaut <span>${y}: ${doneY} ${doneY===1?'Serie':'Serien'}</span></div><div class="sv-grid sm">${done.map(x=>`<a href="#serie-${x.id}" class="sv-gi" title="${esc(x.title)}">${svCover(x)}<div class="nm">${esc(x.title)}</div></a>`).join('')}</div>`:'')+
+  `<button class="btn ghost full" data-act="show" style="margin-top:20px">${ic('plus')}Serie hinzufügen</button>
+  <p class="small mute" style="margin:12px 4px 0">Oben steht die Serie, die du zuletzt geschaut hast. Ein Tipp auf „gesehen“ zählt eine Folge weiter, am Staffelende geht es von selbst in die nächste Staffel.</p>`
+ :`<div class="card" style="text-align:center;padding:28px 18px"><div style="width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:color-mix(in srgb,var(--tv) 16%,transparent);color:var(--tv);display:grid;place-items:center"><span style="width:30px;height:30px;display:block">${ic('tv')}</span></div>
+  <h2 style="margin:0 0 6px">Noch keine Serien</h2><p class="mute small" style="margin:0 0 16px">Trag ein, was du gerade schaust. Cover und Folgen pro Staffel sucht die App für dich.</p><button class="btn full" data-act="show">${ic('plus')}Serie hinzufügen</button></div>`)+`</div>`;
+}
+function vShow(){
+ const x=S.entries[shId];if(!x||x.del||x.t!=='show')return vShows();
+ const n=epCount(x,x.s),L=x.seasons||[],isDone=x.status==='done',watched=isDone&&n?n:x.e-1;
+ const meta=[x.genre,L.length?`${L.length} ${L.length===1?'Staffel':'Staffeln'}`:'',x.start?'seit '+fmtD(x.start):''].filter(Boolean).join(' · ');
+ const step=(lab,val,k)=>`<div style="flex:1"><div class="sv-lbl">${lab}</div><div class="sv-step"><button data-${k}="-1" aria-label="${lab} zurück">${ic('minus')}</button><b>${val}</b><button data-${k}="1" aria-label="${lab} weiter">${ic('plus')}</button></div></div>`;
+ const st=(v,l)=>`<button data-shst="${v}" class="${(x.status||'watching')===v?'on':''}">${l}</button>`;
+ const total=list('ep').filter(e=>e.show===x.id).length;
+ return `<div class="sv-detail" style="--c:var(--tv)"><div class="sv-top">${svBack(x)}<div class="sv-fade"></div>
+  <a href="#serien" class="sv-round" style="left:0" aria-label="Zurück zu Serien">${ic('left')}</a><button class="sv-round" style="right:0" data-shedit="${x.id}" aria-label="Serie bearbeiten">${ic('pen')}</button>
+  ${svCover(x,{w:150,style:'margin:0 auto;box-shadow:0 14px 34px rgba(0,0,0,.35);position:relative'})}</div>
+ <div style="text-align:center;margin:12px 0 16px"><h1 style="font-size:28px">${esc(x.title)}</h1>${meta?`<p class="sub">${esc(meta)}</p>`:''}</div>
+ <div class="card">
+  <div style="display:flex;gap:10px">${step('Staffel',x.s,'shs')}${step('Folge',x.e,'she')}</div>
+  ${n?`<div class="sv-lbl" style="margin-top:16px;display:flex;justify-content:space-between"><span>Staffel ${x.s} · ${n} Folgen</span><span style="color:var(--tv);font-weight:600">${watched} gesehen</span></div>
+  <div class="sv-epg">${Array.from({length:n},(_,i)=>`<button data-shep="${i+1}" class="${i+1<=watched?'d':i+1===x.e&&!isDone?'c':''}">${i+1}</button>`).join('')}</div>`
+  :`<p class="small mute" style="margin:12px 2px 0">Wie viele Folgen diese Staffel hat, ist nicht bekannt. Unter <button data-shedit="${x.id}" style="color:var(--tv);font-weight:600">Bearbeiten</button> kannst du es eintragen.</p>`}
+  ${isDone?`<div class="btn full" style="margin-top:14px;background:var(--soft);color:var(--tv)">${ic('check')}Fertig geschaut${x.date?' am '+fmtD(x.date):''}</div>`:`<button class="btn full" style="margin-top:14px;min-height:52px;font-size:17px" data-shw="${x.id}">${ic('check')}Folge ${x.e} gesehen</button>`}
+ </div>
+ ${L.length?`<div class="list" style="padding:0 16px">${L.map((c,i)=>{const s=i+1,full=isDone||s<x.s,part=!full&&s===x.s,seen=full?c:part?x.e-1:0;
+  return `<div class="li" style="padding:11px 0"><span class="sv-ring ${full?'ok':''}" style="${part&&c?`background:conic-gradient(var(--tv) ${Math.round(seen/c*100)}%,transparent 0);border-color:var(--tv)`:''}">${full?ic('check'):''}</span><div class="d"><b style="font-weight:600;${!full&&!part?'color:var(--mute)':''}">Staffel ${s}</b></div><span class="mute small">${c?`${seen} / ${c}`:'?'}</span></div>`}).join('')}</div>`:''}
+ <div class="chips" style="margin-top:4px">${st('watching','Schaue ich')}${st('paused','Pausiert')}${st('done','Fertig')}</div>
+ <div style="display:flex;align-items:center;gap:2px;margin-top:14px">${[1,2,3,4,5].map(i=>`<button data-shstar="${i}" aria-label="${i} Sterne" style="font-size:28px;line-height:1;padding:2px;color:${i<=(x.stars||0)?'#f5b301':'var(--line)'}">★</button>`).join('')}<span class="small mute" style="margin-left:8px">Bewertung (optional)</span></div>
+ ${total?`<p class="small mute" style="margin:14px 2px 0">${total} ${total===1?'Folge':'Folgen'} mit der App abgehakt.</p>`:''}
+ <p class="small mute" style="margin:10px 2px 0">Plus und Minus stellen Staffel und Folge direkt ein, oder du tippst auf eine Folge. „Gesehen“ zählt eine Folge weiter.</p></div>`;
+}
+function shTile(){
+ const cur=shows().filter(x=>x.status!=='done'&&x.status!=='paused');if(!cur.length)return '';
+ const mon=monday(today()),wk=list('ep').filter(e=>e.date>=mon).length,top=cur[0];
+ return `<div class="card" style="--c:var(--tv)"><div style="display:flex;justify-content:space-between;align-items:center"><a href="#serien" style="display:flex;gap:8px;align-items:center;color:var(--tv);font-weight:700;font-size:15px;text-decoration:none"><span style="width:20px;height:20px;display:block">${ic('tv')}</span>Serien</a><span class="small mute">${wk} ${wk===1?'Folge':'Folgen'} diese Woche</span></div>
+ <div class="sv-strip">${cur.slice(0,6).map(x=>`<a href="#serie-${x.id}">${svCover(x,{badge:`S${x.s}·F${x.e}`})}</a>`).join('')}</div>
+ <div style="display:flex;align-items:center;gap:10px;margin-top:12px;background:color-mix(in srgb,var(--tv) 12%,var(--card));border-radius:14px;padding:10px 12px"><a href="#serie-${top.id}" style="flex:1;min-width:0;color:inherit;text-decoration:none"><b style="display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Weiter: ${esc(top.title)}</b><span class="small mute">Staffel ${top.s} · Folge ${top.e}</span></a><button data-shw="${top.id}" aria-label="Folge ${top.e} gesehen" style="flex:none;width:40px;height:40px;border-radius:50%;background:var(--tv);color:#fff;display:grid;place-items:center"><span style="width:20px;height:20px;display:block">${ic('plus')}</span></button></div></div>`;
+}
+function shWatch(id){
+ const x=S.entries[id];if(!x||x.del)return;
+ const prev={s:x.s,e:x.e,status:x.status,date:x.date,last:x.last},t=today(),n=epCount(x,x.s),len=(x.seasons||[]).length;
+ const ep={id:uid(),t:'ep',show:id,date:t,s:x.s,e:x.e,u:Date.now()};S.entries[ep.id]=ep;
+ let msg=`Folge ${x.e} gesehen`;
+ if(n&&x.e>=n){if(x.s<len){x.s++;x.e=1;msg=`Staffel ${x.s-1} geschafft! Weiter mit Staffel ${x.s}`}else{x.status='done';x.date=t;msg='🎉 Serie fertig geschaut!'}}
+ else x.e++;
+ if(x.status==='paused')x.status='watching';
+ x.last=t;put(x);
+ toast(msg,'Rückgängig',()=>{Object.assign(x,prev);ep.del=true;ep.u=x.u=Date.now();save();render()});
+}
+function shMove(id,fn){const x=S.entries[id];if(!x)return;fn(x);if(x.status==='done')x.status='watching';put(x)}
+function shStepS(x,d){x.s=Math.max(1,x.s+d);x.e=1}
+function shStepE(x,d){const n=epCount(x,x.s),len=(x.seasons||[]).length;x.e+=d;
+ if(x.e<1){if(x.s>1){x.s--;x.e=epCount(x,x.s)||1}else x.e=1}
+ else if(n&&x.e>n){if(x.s<len){x.s++;x.e=1}else x.e=n}}
+const GENRE={Comedy:'Komödie',Crime:'Krimi',Adventure:'Abenteuer',Family:'Familie',Romance:'Romantik',Supernatural:'Übernatürlich',History:'Geschichte',War:'Krieg',Medical:'Medizin',Legal:'Justiz',Children:'Kinder',Music:'Musik',Sports:'Sport',Nature:'Natur',Food:'Essen',Travel:'Reisen'};
+async function getJSON(url){try{const ac=new AbortController();setTimeout(()=>ac.abort(),9000);const r=await fetch(url,{signal:ac.signal});return r.ok?await r.json():null}catch(e){return null}}
+async function findShows(q){
+ const e=encodeURIComponent(q);
+ const [tm,it]=await Promise.all([getJSON(`https://api.tvmaze.com/search/shows?q=${e}`),getJSON(`https://itunes.apple.com/search?country=de&media=tvShow&entity=tvSeason&limit=50&term=${e}`)]);
+ const out=(tm||[]).map(r=>r&&r.show).filter(Boolean).map(s=>{const anime=s.type==='Animation'&&s.language==='Japanese';const g=(s.genres||[]).slice(0,1).map(v=>GENRE[v]||v)[0];
+  return {src:'tvm',tvm:s.id,title:s.name,cover:s.image?(s.image.original||s.image.medium||'').replace('http://','https://'):'',thumb:s.image?(s.image.medium||s.image.original||'').replace('http://','https://'):'',year:(s.premiered||'').slice(0,4),genre:anime?'Anime':g||'',anime,lang:s.language||''}});
+ const grp={};
+ (it&&it.results||[]).forEach(r=>{const k=r.artistName;if(!k)return;const m=/(?:Staffel|Season|Teil|Vol\.?)\s*(\d+)/i.exec(r.collectionName||'');
+  const G=grp[k]=grp[k]||{src:'apple',title:k,cnt:[],cover:'',thumb:'',year:'',genre:r.primaryGenreName||''};
+  if(m&&r.trackCount)G.cnt[+m[1]-1]=r.trackCount;
+  const y=(r.releaseDate||'').slice(0,4);if(y&&(!G.year||y<G.year))G.year=y;
+  if(r.artworkUrl100&&(!G.cover||(m&&+m[1]===1))){G.cover=r.artworkUrl100.replace(/\/\d+x\d+bb\./,'/600x600bb.');G.thumb=r.artworkUrl100}});
+ const have=new Set(out.map(o=>o.title.toLowerCase()));
+ Object.values(grp).forEach(G=>{if(have.has(G.title.toLowerCase()))return;G.seasons=Array.from(G.cnt,v=>v||0);delete G.cnt;out.push(G)});
+ return out.slice(0,14);
+}
+async function tvmInfo(id){
+ const [eps,img]=await Promise.all([getJSON(`https://api.tvmaze.com/shows/${id}/episodes`),getJSON(`https://api.tvmaze.com/shows/${id}/images`)]);
+ const m=[];(eps||[]).forEach(p=>{if(p.season>0&&p.number>0)m[p.season-1]=Math.max(m[p.season-1]||0,p.number)});
+ const posters=(img||[]).filter(i=>i.type==='poster').map(i=>((i.resolutions||{}).original||(i.resolutions||{}).medium||{}).url).filter(Boolean).map(u=>u.replace('http://','https://'));
+ return {seasons:eps?Array.from(m,v=>v||0):null,posters};
+}
+function sShow(id){
+ const x=id?S.entries[id]:null;let cover=x?.cover||'',pick={tvm:x?.tvm,genre:x?.genre,anime:x?.anime,lang:x?.lang},s=1,e=1;
+ sheet(sheetHead(x?'Serie bearbeiten':'Serie hinzufügen')+`<form id="frm" style="--c:var(--tv)">
+ <div class="f"><span>${x?'Neu suchen (Cover, Staffeln)':'Suchen'}</span><div style="display:flex;gap:8px"><input id="shq" value="${esc(x?.title||'')}" placeholder="Name der Serie" ${x?'':'autofocus'} autocomplete="off" enterkeyhint="search" style="flex:1;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);font-size:16px"><button type="button" class="btn" id="shqb" style="padding:0 16px">Suchen</button></div>
+  <div id="shres" style="margin-top:8px"></div></div>
+ <label class="f"><span>Name</span><input name="title" value="${esc(x?.title||'')}" required autocomplete="off"></label>
+ <div class="f"><span>Cover</span><div style="display:flex;gap:12px;align-items:flex-start">
+  <div id="cv" style="flex:none;width:72px;height:108px;border-radius:8px;background:var(--soft);overflow:hidden;display:grid;place-items:center;color:var(--mute);font-size:12px">${cover?`<img src="${esc(cover)}" style="width:100%;height:100%;object-fit:cover">`:'kein'}</div>
+  <div class="stack" style="flex:1;gap:8px"><label class="btn ghost" style="min-height:42px">${ic('cam')}Eigenes Foto<input type="file" accept="image/*" id="cphoto" hidden></label>
+  <button type="button" class="btn ghost" id="cpaste" style="min-height:42px">Kopiertes Bild einfügen</button>
+  <button type="button" class="btn ghost" id="cdel" style="min-height:36px;color:var(--bad);font-size:14px" ${cover?'':'hidden'}>Cover entfernen</button></div></div>
+  <div id="calt" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px"></div></div>
+ <label class="f"><span>Folgen pro Staffel</span><input name="seasons" value="${esc((x?.seasons||[]).join(', '))}" placeholder="z. B. 8, 10, 10" autocomplete="off" inputmode="text"></label>
+ <p class="small mute" style="margin:-8px 2px 14px">Füllt sich beim Suchen von selbst. Leer lassen, wenn du es nicht weißt.</p>
+ ${x?'':`<div class="f"><span>Wo bist du gerade?</span><div style="display:flex;gap:10px"><div style="flex:1"><div class="sv-step"><button type="button" data-ns="-1" aria-label="Staffel zurück">${ic('minus')}</button><b id="nsv" style="font-size:19px">Staffel 1</b><button type="button" data-ns="1" aria-label="Staffel weiter">${ic('plus')}</button></div></div></div>
+  <div class="sv-step" style="margin-top:8px"><button type="button" data-ne="-1" aria-label="Folge zurück">${ic('minus')}</button><b id="nev" style="font-size:19px">Folge 1</b><button type="button" data-ne="1" aria-label="Folge weiter">${ic('plus')}</button></div>
+  <p class="small mute" style="margin:8px 2px 0">Gemeint ist die Folge, die du als Nächstes schaust. Noch nicht angefangen? Dann einfach Staffel 1, Folge 1.</p></div>`}
+ <button class="btn full" style="min-height:52px">${x?'Speichern':'Hinzufügen'}</button>${editBtns(id)}</form>`,sh=>{
+  const $$=q=>sh.querySelector(q),seasonsIn=$$('[name=seasons]');
+  const setCover=u=>{cover=u;$$('#cv').innerHTML=u?`<img src="${esc(u)}" style="width:100%;height:100%;object-fit:cover">`:'kein';$$('#cdel').hidden=!u};
+  const alts=urls=>{const box=$$('#calt');box.innerHTML=urls.length>1?urls.slice(0,10).map(u=>`<img src="${esc(u)}" data-alt="${esc(u)}" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:5px;cursor:pointer;background:var(--soft);${u===cover?'outline:2px solid var(--tv);outline-offset:1px':''}">`).join('')+'<span class="small mute" style="grid-column:1/-1">Anderes Cover? Tipp auf eins davon.</span>':'';
+   box.querySelectorAll('[data-alt]').forEach(i=>{i.onerror=()=>i.remove();i.onclick=()=>{setCover(i.dataset.alt);alts(urls)}})};
+  const upd=()=>{if(x)return;const n=(seasonsIn.value.match(/\d+/g)||[]).map(Number)[s-1]||0;if(n&&e>n)e=n;$$('#nsv').textContent='Staffel '+s;$$('#nev').textContent='Folge '+e+(n?' von '+n:'')};
+  if(!x){sh.querySelectorAll('[data-ns]').forEach(b=>b.onclick=()=>{s=Math.max(1,s+ +b.dataset.ns);e=1;upd()});sh.querySelectorAll('[data-ne]').forEach(b=>b.onclick=()=>{e=Math.max(1,e+ +b.dataset.ne);upd()});seasonsIn.oninput=upd}
+  const search=async()=>{const q=$$('#shq').value.trim(),res=$$('#shres');if(!q)return toast('Erst den Namen eingeben');
+   res.innerHTML='<p class="small mute" style="margin:6px 2px">Suche …</p>';const r=await findShows(q);
+   if(!r.length){res.innerHTML='<p class="small mute" style="margin:6px 2px">Nichts gefunden. Probier den englischen oder Originaltitel, oder trag die Serie einfach von Hand ein und nimm ein eigenes Foto als Cover.</p>';return}
+   res.innerHTML=`<div class="list" style="background:var(--bg);margin:0;max-height:330px;overflow:auto">${r.map((o,i)=>`<button type="button" class="li" data-pk="${i}" style="width:100%;text-align:left;padding:8px 10px"><span style="flex:none;width:42px;height:62px;border-radius:6px;overflow:hidden;background:var(--soft)">${o.thumb?`<img src="${esc(o.thumb)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`:''}</span><span class="d"><b>${esc(o.title)}</b><span>${esc([o.genre,o.seasons&&o.seasons.length?o.seasons.length+(o.seasons.length===1?' Staffel':' Staffeln'):'',o.year].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</div>`;
+   res.querySelectorAll('[data-pk]').forEach(b=>b.onclick=async()=>{const o=r[+b.dataset.pk];res.innerHTML='';
+    $$('[name=title]').value=o.title;pick={tvm:o.tvm,genre:o.genre,anime:o.anime,lang:o.lang};if(o.cover)setCover(o.cover);
+    if(o.seasons&&o.seasons.length){seasonsIn.value=o.seasons.join(', ');upd()}
+    if(o.tvm){$$('#calt').innerHTML='<span class="small mute" style="grid-column:1/-1">Lade Staffeln …</span>';const inf=await tvmInfo(o.tvm);
+     if(inf.seasons&&inf.seasons.length){seasonsIn.value=inf.seasons.join(', ');upd()}alts([...new Set([o.cover,...inf.posters].filter(Boolean))])}else alts([])})};
+  $$('#shqb').onclick=search;$$('#shq').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();search()}};
+  $$('#cdel').onclick=()=>setCover('');
+  $$('#cpaste').onclick=async()=>{try{const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(v=>v.startsWith('image/'));if(t){shrink(await it.getType(t),setCover);return}}toast('In der Zwischenablage ist kein Bild')}catch(err){toast('Einfügen nicht erlaubt. Bild lieber in Fotos sichern und „Eigenes Foto“ nutzen')}};
+  $$('#cphoto').onchange=ev=>{const f=ev.target.files[0];if(f)shrink(f,setCover)};
+  $$('#frm').onsubmit=ev=>{ev.preventDefault();const title=$$('[name=title]').value.trim();if(!title)return;
+   const seasons=(seasonsIn.value.match(/\d+/g)||[]).map(Number);
+   if(x){put({...x,title,cover:cover||undefined,seasons,tvm:pick.tvm,genre:pick.genre||undefined,anime:pick.anime||undefined,lang:pick.lang||undefined});close();return toast('Gespeichert')}
+   const n={t:'show',title,cover:cover||undefined,seasons,s,e,status:'watching',start:today(),tvm:pick.tvm,genre:pick.genre||undefined,anime:pick.anime||undefined,lang:pick.lang||undefined};
+   put(n);close();location.hash='serie-'+n.id;toast(`${title} hinzugefügt`)}});
+}
 /* ---------- Eigene Tracker ---------- */
 const TR_IC=['check','drop','leaf','moon','heart','run','music','star','pen','sun','coffee','pill'];
 const TR_COL=['#1f8fd1','#14b8a6','#1fa463','#e8930c','#e0464b','#c8457f','#8a4fd8','#4b56d2'];
@@ -1223,8 +1411,8 @@ function vSet(){
 
 function trashItems(){
  const lim=Date.now()-60*864e5;
- const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&['expense','income','weight','waist','goal','tracker'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='tracker'?'Tracker · '+x.name:x.t==='goal'?'Sparziel · '+x.name:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
-  s:fmtDay(x.date),a:x.t==='tracker'?TR_KIND[x.kind].n:x.t==='goal'?eur.format(x.saved)+' von '+eur.format(x.target):x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
+ const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&['expense','income','weight','waist','goal','tracker','show'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='show'?'Serie · '+x.title:x.t==='tracker'?'Tracker · '+x.name:x.t==='goal'?'Sparziel · '+x.name:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
+  s:fmtDay(x.date||x.start||today()),a:x.t==='show'?`Staffel ${x.s} · Folge ${x.e}`:x.t==='tracker'?TR_KIND[x.kind].n:x.t==='goal'?eur.format(x.saved)+' von '+eur.format(x.target):x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
  const f=Object.values(S.fixed).filter(x=>x.ended&&x.ended>lim&&(x.del||x.to)).map(x=>({k:'f',id:x.id,u:x.ended,b:x.name,s:x.cat==='abos'?'Abo beendet':'Fixkosten beendet',a:eur.format(x.amount)}));
  return [...e,...f].sort((a,b)=>b.u-a.u).slice(0,40);
 }
@@ -1232,14 +1420,14 @@ function trashCard(){const l=trashItems();
  return `<div class="card" style="margin-top:14px"><h2>Zuletzt gelöscht</h2><p class="small mute" style="margin-top:-6px">Gelöschte Einträge der letzten 60 Tage. Tipp auf Wiederherstellen holt sie zurück.</p>
  ${l.length?`<div class="list" style="background:var(--bg);margin:0">${l.map(x=>`<div class="li"><div class="d"><b>${esc(x.b)}</b><span>${esc(x.s)} · ${esc(x.a)}</span></div><button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" data-restore="${x.k}:${x.id}">Wiederherstellen</button></div>`).join('')}</div>`:'<p class="mute small">Nichts gelöscht.</p>'}</div>`}
 function restoreFx(id){const f=S.fixed[id];if(!f)return;delete f.to;f.del=false;delete f.ended;f.u=Date.now();save();render()}
-const VIEWS={home:vHome,dienstplan:vDuty,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet,tracker:vTracker};
+const VIEWS={home:vHome,dienstplan:vDuty,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet,tracker:vTracker,serien:vShows,show:vShow};
 function render(){
- const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'||view==='dienstplan'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':view==='tracker'?'einstellungen':a.id;
+ const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'||view==='dienstplan'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':view==='tracker'?'einstellungen':view==='show'?'serien':a.id;
  $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>`<a href="#${x.id}" class="${x.id===navId?'on':''}" style="--c:${x.c}" ${x.id===navId?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`).join('');
  $('#main').innerHTML=VIEWS[view]?VIEWS[view]():VIEWS.home();
  if(view==='training')calcSteps();
 }
-function route(){const h=location.hash.slice(1);if(h==='dienstplan')dpSel=null;if(h.startsWith('t-')&&S.entries[h.slice(2)]){if(trId!==h.slice(2))trYM=ymOf(today());trId=h.slice(2);view='tracker'}else view=VIEWS[h]&&h!=='tracker'?h:'home';render();window.scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);if(h==='dienstplan')dpSel=null;if(h.startsWith('t-')&&S.entries[h.slice(2)]){if(trId!==h.slice(2))trYM=ymOf(today());trId=h.slice(2);view='tracker'}else if(h.startsWith('serie-')&&S.entries[h.slice(6)]){shId=h.slice(6);view='show'}else view=VIEWS[h]&&h!=='tracker'&&h!=='show'?h:'home';render();window.scrollTo(0,0)}
 
 /* ---------- Toast & Sheet ---------- */
 let tt;
@@ -1372,11 +1560,12 @@ function act(a){
  else if(a==='study')toggleDay('study',today());
  else if(a==='module')sModule();
  else if(a==='tracker')sTracker();
+ else if(a==='show')sShow();
 }
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-brange],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-brange],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],[data-shw],[data-shs],[data-she],[data-shep],[data-shst],[data-shstar],[data-shedit],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
@@ -1401,12 +1590,19 @@ document.addEventListener('click',e=>{
  if(g.dataset.tc){const tr=S.entries[trId];if(!tr)return;const v=tLogs(tr.id)[today()]?.val||0;return tSet(tr,today(),Math.max(0,v+ +g.dataset.tc))}
  if(g.dataset.tedit)return sTracker(g.dataset.tedit);
  if(g.dataset.tpl){const x=TR_TPL[+g.dataset.tpl];if(!x)return;const{e:_,...tp}=x;return sTracker(null,tp)}
+ if(g.dataset.shw)return shWatch(g.dataset.shw);
+ if(g.dataset.shs)return shMove(shId,x=>shStepS(x,+g.dataset.shs));
+ if(g.dataset.she)return shMove(shId,x=>shStepE(x,+g.dataset.she));
+ if(g.dataset.shep)return shMove(shId,x=>{x.e=+g.dataset.shep});
+ if(g.dataset.shst){const x=S.entries[shId];if(!x)return;x.status=g.dataset.shst;if(x.status==='done'){x.date=today();x.e=epCount(x,x.s)||x.e}put(x);return x.status==='done'&&toast('🎉 Fertig geschaut!')}
+ if(g.dataset.shstar){const x=S.entries[shId];if(!x)return;x.stars=x.stars===+g.dataset.shstar?0:+g.dataset.shstar;return put(x)}
+ if(g.dataset.shedit)return sShow(g.dataset.shedit);
  if(g.dataset.goal)return sGoal(g.dataset.goal);
  if(g.dataset.gadd)return sGoalAdd(g.dataset.gadd);
  if(g.dataset.toabo){close();return toAbo(g.dataset.toabo)}
  if(g.dataset.restore){const [k,id]=[g.dataset.restore.slice(0,1),g.dataset.restore.slice(2)];if(k==='e'){const x=S.entries[id];if(x){x.del=false;x.u=Date.now();save();render()}}else restoreFx(id);return toast('Wiederhergestellt')}
  if(g.dataset.edit){const x=S.entries[g.dataset.edit];if(!x)return;return x.t==='income'?sIncome(x.id):sExpense(x.id)}
- if(g.dataset.delsheet){close();const x=S.entries[g.dataset.delsheet];return remove(g.dataset.delsheet,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
+ if(g.dataset.delsheet){close();const x=S.entries[g.dataset.delsheet];if(x&&x.t==='show')location.hash='serien';return remove(g.dataset.delsheet,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.hasAttribute('data-close'))return close();
  if(g.dataset.confirm)return sConfirm(g.dataset.confirm);
  if(g.id==='saveSet'){const w=toNum($('#warn').value);S.settings.people=[$('#p0').value.trim()||'Ich',$('#p1').value.trim()||'Partnerin'];if(w>0)S.settings.warn=w;{const wb=toNum($('#warnB').value);if(wb>0)S.settings.warnWaist=wb}S.settings.goal=+$('#goal').value;{const a=Math.round(toNum($('#pg').value)),b=Math.round(toNum($('#pr').value));if(a>=0)S.settings.ptsGym=a;if(b>=0)S.settings.ptsRead=b;const c2=Math.round(toNum($('#ps').value)),d2=Math.round(toNum($('#pm').value));if(c2>=0)S.settings.ptsStudy=c2;if(d2>=0)S.settings.ptsModule=d2;[['gt','gTrain'],['gr','gRead'],['gs','gStudy']].forEach(([i,k])=>{const v=Math.round(toNum($('#'+i).value));if(v>0)S.settings[k]=v})}S.settings.u=Date.now();save();render();return toast('Gespeichert')}
