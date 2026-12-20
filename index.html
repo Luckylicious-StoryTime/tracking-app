@@ -308,7 +308,7 @@ music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" 
 star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',coffee:'<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
 pill:'<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="m9.5 9.5 5 5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-tv:'<rect x="3" y="6.5" width="18" height="13" rx="3"/><path d="m8.5 2.5 3.5 4 3.5-4"/>',cam:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 6-5 4 3 3-2 4 3"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',hash:'<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',chart:'<path d="M4 19h16"/><path d="m5 15 4-5 4 3 6-7"/>'
+tv:'<rect x="3" y="6.5" width="18" height="13" rx="3"/><path d="m8.5 2.5 3.5 4 3.5-4"/>',cam:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 6-5 4 3 3-2 4 3"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',hash:'<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',chart:'<path d="M4 19h16"/><path d="m5 15 4-5 4 3 6-7"/>'
 };
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -1147,7 +1147,7 @@ function vShow(){
  const total=list('ep').filter(e=>e.show===x.id).length;
  return `<div class="sv-detail" style="--c:var(--tv)"><div class="sv-top">${svBack(x)}<div class="sv-fade"></div>
   <a href="#serien" class="sv-round" style="left:0" aria-label="Zurück zu Serien">${ic('left')}</a><button class="sv-round" style="right:0" data-shedit="${x.id}" aria-label="Serie bearbeiten">${ic('pen')}</button>
-  ${svCover(x,{w:150,style:'margin:0 auto;box-shadow:0 14px 34px rgba(0,0,0,.35);position:relative'})}</div>
+  <button data-shedit="${x.id}" aria-label="Cover ändern" style="display:block;margin:0 auto;position:relative">${svCover(x,{w:150,style:'box-shadow:0 14px 34px rgba(0,0,0,.35)'})}</button></div>
  <div style="text-align:center;margin:12px 0 16px"><h1 style="font-size:28px">${esc(x.title)}</h1>${meta?`<p class="sub">${esc(meta)}</p>`:''}</div>
  <div class="card">
   <div style="display:flex;gap:10px">${step('Staffel',x.s,'shs')}${step('Folge',x.e,'she')}</div>
@@ -1203,6 +1203,16 @@ async function findShows(q){
  Object.values(grp).forEach(G=>{if(have.has(G.title.toLowerCase()))return;G.seasons=Array.from(G.cnt,v=>v||0);delete G.cnt;out.push(G)});
  return out.slice(0,14);
 }
+async function findShowCovers(q){
+ const e=encodeURIComponent(q);
+ const [tm,it]=await Promise.all([getJSON(`https://api.tvmaze.com/search/shows?q=${e}`),getJSON(`https://itunes.apple.com/search?country=de&media=tvShow&entity=tvSeason&limit=30&term=${e}`)]);
+ const shows=(tm||[]).map(r=>r&&r.show).filter(Boolean);
+ const extra=shows[0]?await getJSON(`https://api.tvmaze.com/shows/${shows[0].id}/images`):null;
+ const a=shows.map(s=>s.image&&(s.image.original||s.image.medium)).filter(Boolean);
+ const b=(extra||[]).filter(i=>i.type==='poster').map(i=>((i.resolutions||{}).original||(i.resolutions||{}).medium||{}).url).filter(Boolean);
+ const c=(it&&it.results||[]).map(r=>r.artworkUrl100&&r.artworkUrl100.replace(/\/\d+x\d+bb\./,'/600x600bb.')).filter(Boolean);
+ return [...new Set([a[0],...b,...a.slice(1),...c].filter(Boolean).map(u=>u.replace('http://','https://')))].slice(0,20);
+}
 async function tvmInfo(id){
  const [eps,img]=await Promise.all([getJSON(`https://api.tvmaze.com/shows/${id}/episodes`),getJSON(`https://api.tvmaze.com/shows/${id}/images`)]);
  const m=[];(eps||[]).forEach(p=>{if(p.season>0&&p.number>0)m[p.season-1]=Math.max(m[p.season-1]||0,p.number)});
@@ -1217,9 +1227,11 @@ function sShow(id){
  <label class="f"><span>Name</span><input name="title" value="${esc(x?.title||'')}" required autocomplete="off"></label>
  <div class="f"><span>Cover</span><div style="display:flex;gap:12px;align-items:flex-start">
   <div id="cv" style="flex:none;width:72px;height:108px;border-radius:8px;background:var(--soft);overflow:hidden;display:grid;place-items:center;color:var(--mute);font-size:12px">${cover?`<img src="${esc(cover)}" style="width:100%;height:100%;object-fit:cover">`:'kein'}</div>
-  <div class="stack" style="flex:1;gap:8px"><label class="btn ghost" style="min-height:42px">${ic('cam')}Eigenes Foto<input type="file" accept="image/*" id="cphoto" hidden></label>
+  <div class="stack" style="flex:1;gap:8px"><button type="button" class="btn ghost" id="csearch" style="min-height:42px">${ic('search')}Cover suchen</button><label class="btn ghost" style="min-height:42px">${ic('cam')}Eigenes Foto<input type="file" accept="image/*" id="cphoto" hidden></label>
   <button type="button" class="btn ghost" id="cpaste" style="min-height:42px">Kopiertes Bild einfügen</button>
   <button type="button" class="btn ghost" id="cdel" style="min-height:36px;color:var(--bad);font-size:14px" ${cover?'':'hidden'}>Cover entfernen</button></div></div>
+  <div id="cq" hidden style="display:flex;gap:8px;margin-top:10px"><input id="cqi" placeholder="Name der Serie, gern auch englisch" enterkeyhint="search" style="flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px"><button type="button" class="btn" id="cqb" style="min-height:44px;padding:0 14px">Suchen</button></div>
+  <div id="cres" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px"></div>
   <div id="calt" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px"></div></div>
  <label class="f"><span>Folgen pro Staffel</span><input name="seasons" value="${esc((x?.seasons||[]).join(', '))}" placeholder="z. B. 8, 10, 10" autocomplete="off" inputmode="text"></label>
  <p class="small mute" style="margin:-8px 2px 14px">Füllt sich beim Suchen von selbst. Leer lassen, wenn du es nicht weißt.</p>
@@ -1242,6 +1254,15 @@ function sShow(id){
     if(o.seasons&&o.seasons.length){seasonsIn.value=o.seasons.join(', ');upd()}
     if(o.tvm){$$('#calt').innerHTML='<span class="small mute" style="grid-column:1/-1">Lade Staffeln …</span>';const inf=await tvmInfo(o.tvm);
      if(inf.seasons&&inf.seasons.length){seasonsIn.value=inf.seasons.join(', ');upd()}alts([...new Set([o.cover,...inf.posters].filter(Boolean))])}else alts([])})};
+  const csearch=async q=>{const res=$$('#cres');if(!q)return toast('Erst einen Suchbegriff eingeben');
+   res.innerHTML='<span class="small mute" style="grid-column:1/-1">Suche …</span>';const urls=await findShowCovers(q);
+   const web=`<a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q+' Serie Poster')}" target="_blank" rel="noopener" style="color:var(--tv);font-weight:600">Bildersuche im Web öffnen</a>`,tip=': Bild lange drücken → „Kopieren“, zurück in die App und „Kopiertes Bild einfügen“.';
+   res.innerHTML=(urls.length?urls.map(u=>`<img src="${esc(u)}" data-pick="${esc(u)}" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;cursor:pointer;background:var(--soft)">`).join('')+`<span class="small mute" style="grid-column:1/-1">Tipp auf das passende Cover. Nicht dabei? Suchbegriff ändern (z. B. englischer Titel) oder ${web}${tip}</span>`
+    :`<span class="small mute" style="grid-column:1/-1">Nichts gefunden. Probier den englischen oder Originaltitel oder ${web}${tip}</span>`);
+   res.querySelectorAll('[data-pick]').forEach(i=>{i.onerror=()=>i.remove();i.onclick=()=>{setCover(i.dataset.pick);res.innerHTML='';$$('#cq').hidden=true}})};
+  $$('#csearch').onclick=()=>{const q=($$('[name=title]').value||$$('#shq').value).trim();$$('#cq').hidden=false;$$('#cqi').value=q;if(q)csearch(q);else $$('#cqi').focus()};
+  $$('#cqb').onclick=()=>csearch($$('#cqi').value.trim());
+  $$('#cqi').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();csearch(ev.target.value.trim())}};
   $$('#shqb').onclick=search;$$('#shq').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();search()}};
   $$('#cdel').onclick=()=>setCover('');
   $$('#cpaste').onclick=async()=>{try{const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(v=>v.startsWith('image/'));if(t){shrink(await it.getType(t),setCover);return}}toast('In der Zwischenablage ist kein Bild')}catch(err){toast('Einfügen nicht erlaubt. Bild lieber in Fotos sichern und „Eigenes Foto“ nutzen')}};
