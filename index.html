@@ -167,6 +167,20 @@ nav .brand{display:none}
 .apdt input{-webkit-appearance:none;appearance:none;display:block;height:48px;min-width:0;margin:0;line-height:46px;text-align:left}
 .apdt input::-webkit-date-and-time-value{text-align:left;margin:0;line-height:46px}
 .card.apt h2+.aprow{border-top:0}
+.cdt{background:linear-gradient(135deg,var(--g1),var(--g2));min-height:0;gap:0;padding:0;cursor:pointer}
+.cdh{display:block;padding:18px;color:#fff;text-decoration:none;text-align:left;width:100%;font:inherit}
+.cdtop{display:flex;gap:14px;align-items:center}.cdi{width:54px;height:54px;flex:none;border-radius:16px;background:#ffffff2e;display:grid;place-items:center;font-size:30px;line-height:1}
+.cdh .t{font:700 18px/1.25 'Inter Tight',Inter,sans-serif;overflow-wrap:anywhere}.cdh .s{font-size:13.5px;opacity:.88;margin-top:2px}
+.cdn{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px}.cdn b{font:800 clamp(48px,13vw,60px)/1 'Inter Tight',Inter,sans-serif;letter-spacing:-2px}.cdn span{font-size:19px;font-weight:600}
+.cdbar{height:8px;background:#ffffff40;border-radius:9px;margin-top:12px;overflow:hidden}.cdbar i{display:block;height:100%;border-radius:9px;background:#fff}
+.cdft{font-size:13px;opacity:.88;margin-top:8px;display:flex;justify-content:space-between;gap:10px}
+.cdchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 12px 12px}
+.cdchip{background:#ffffff26;border-radius:14px;padding:10px;color:#fff;text-align:left;font:inherit;min-width:0}.cdchip .e{font-size:22px;line-height:1.1}.cdchip .n{font-size:12.5px;opacity:.9;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cdchip .v{font:800 20px/1.1 'Inter Tight',Inter,sans-serif;margin-top:2px}.cdchip .v small{font:600 12px Inter,sans-serif;opacity:.85}
+.cdgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cdgrid button{aspect-ratio:1;border-radius:14px;background:var(--soft);font-size:clamp(22px,6vw,28px);line-height:1}.cdgrid button.on{background:color-mix(in srgb,var(--fin) 14%,var(--card));box-shadow:inset 0 0 0 2.5px var(--fin)}
+.cdgrid input{grid-column:span 2;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:center;font-size:15px;min-width:0;padding:0 6px}
+.cdrow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink);font:inherit}.card h2+.cdrow{border-top:0}
+.cdrow .cdi{width:46px;height:46px;font-size:24px;border-radius:13px}.cdrow>span{flex:1;min-width:0}.cdrow b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cdrow>span>span{font-size:13px;color:var(--mute)}
+.cdrow .r{font:800 21px/1.1 'Inter Tight',Inter,sans-serif;text-align:right}.cdrow .r small{display:block;font:600 11.5px Inter,sans-serif;color:var(--mute)}
 .dpt .wkd .td .shc{box-shadow:inset 0 0 0 2.5px var(--ink)}
 
 .chart{position:relative}
@@ -479,6 +493,7 @@ function vHome(){
  <a class="tile wide" href="#studium" style="--c:var(--study)"><div class="lab">${ic('cap')}Studium im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${stM} ${stM===1?'Tag':'Tage'}</div><div class="note">${modA.length?modA.length+' Module offen':'Ab 30 Minuten zählt der Tag'}</div></div>
   <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${(smh[addDays(t,i-13)]||0)>=30?'on':''}"></i>`).join('')}</div></a>
+ ${cdTile()}
  </div>
  <div class="sec">Heute</div><div class="today">${todo.map(x=>`<button class="row ${x.done?'done':''}" style="--c:${x.c}" data-act="${x.act}"><span class="ic">${ic(x.i)}</span><span class="t"><b>${x.b}</b><span>${x.s}</span></span><span class="chk">${x.done?ic('check'):''}</span></button>`).join('')}${trTodayRows()}</div>
  ${shTile()}
@@ -532,6 +547,63 @@ function vAppts(){
  return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><div><h1>Termine</h1><p class="sub">${up.length?up.length+(up.length===1?' Termin kommt':' Termine kommen'):'Keine anstehenden Termine'}</p></div></div><button class="btn" data-apadd style="min-height:44px;padding:0 16px">${ic('plus')}Termin</button></div>
  ${Object.keys(by).map(ym=>`<div class="card apt"><h2>${MON[+ym.slice(5)-1]} ${ym.slice(0,4)}</h2>${by[ym].map(e=>apRow(e,false)).join('')}</div>`).join('')||`<div class="card"><p class="mute" style="margin:0">Noch nichts geplant. Tipp oben auf „Termin“, um einen einzutragen.</p></div>`}
  ${past.length?`<div class="card apt" style="opacity:.75"><h2>Vergangen</h2>${past.map(e=>apRow(e,true)).join('')}</div>`:''}`;
+}
+/* ---------- Countdowns ---------- */
+const CD_ICONS=['🎮','🎬','📚','✈️','🎂','🎄','🎉','🎟️','⚽','🎸','🏋️','🎁','🏖️','💍','🎓','🚗'];
+const CD_COL=[['#2d3bd1','#c43fb0'],['#e0464b','#f0812a'],['#1a8f55','#4cc27a'],['#e8780c','#f0b323'],['#0e8a9a','#2fc4b0'],['#b8336e','#e06aa0']];
+const cdCol=e=>CD_COL[e.color]||CD_COL[0];
+function cdNext(e,t=today()){if(!e.yearly||e.date>=t)return e.date;let y=+t.slice(0,4),d=y+e.date.slice(4);if(d<t)d=(y+1)+e.date.slice(4);if(d.slice(5)==='02-29'&&parse(d).getMonth()!==1)d=d.slice(0,5)+'02-28';return d}
+const cdDays=d=>dayNo(d)-dayNo(today());
+function cdAll(){const t=today();return list('cd').map(e=>({e,d:cdNext(e,t)})).sort((a,b)=>a.d.localeCompare(b.d))}
+function cdLong(d){return parse(d).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+(d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'')}
+function cdGoal(e){const g=e.goal&&S.entries[e.goal];return g&&!g.del?g:null}
+function cdTile(){
+ const t=today(),all=cdAll().filter(x=>x.d>t||(x.d===t&&x.e.done!==t));if(!all.length)return '';
+ const hero=all.find(x=>x.e.big)||all[0],rest=all.filter(x=>x!==hero).slice(0,3),e=hero.e,n=cdDays(hero.d),[g1,g2]=n?cdCol(e):['#f0761a','#e0508a'],gl=cdGoal(e),dt=apDuty(hero.d);
+ let body;
+ if(!n)body=`<div class="cdtop"><div class="cdi">${esc(e.icon||'⏳')}</div><div><div class="t">Heute ist es so weit! 🎉</div><div class="s">${esc(e.title)}</div></div></div>
+  ${gl?`<div style="font-size:14.5px;margin-top:14px">Sparziel: ${eur0.format(gl.saved)} von ${eur0.format(gl.target)}${gl.saved>=gl.target?' ✓':''}</div>`:''}<div class="cdft" style="margin-top:12px"><span>Tippen: als erledigt abhaken</span><span>✓</span></div>`;
+ else{const st=e.start||e.date,tot=Math.max(1,dayNo(hero.d)-dayNo(st<hero.d?st:t)),p=Math.min(100,Math.max(3,100-n/tot*100)),wk=Math.floor(n/7);
+  body=`<div class="cdtop"><div class="cdi">${esc(e.icon||'⏳')}</div><div><div class="t">${esc(e.title)}</div><div class="s">${cdLong(hero.d)}</div></div></div>
+  <div class="cdn"><b>${n}</b><span>${n===1?'Tag':'Tage'}</span></div>
+  ${(()=>{const l=[n===1?'Morgen ist es so weit':wk>=2?wk+' Wochen'+(n%7?' und '+(n%7)+(n%7===1?' Tag':' Tage'):''):'',dt?'an dem Tag: '+dt:''].filter(Boolean).join(' · ');return l?`<div style="font-size:14px;opacity:.9">${l}</div>`:''})()}
+  <div class="cdbar"><i style="width:${gl?Math.min(100,gl.saved/gl.target*100):p}%"></i></div>
+  <div class="cdft"><span>${gl?'Sparziel '+eur0.format(gl.target):'eingetragen am '+fmtD(st)}</span><span>${gl?eur0.format(gl.saved)+' drin':'Alle ›'}</span></div>`}
+ return `<div class="tile wide cdt" style="--g1:${g1};--g2:${g2}"><button class="cdh" ${n?'data-cdgo':`data-cddone="${e.id}"`}>${body}</button>
+ ${rest.length?`<div class="cdchips">${rest.map(x=>{const k=cdDays(x.d);return `<button class="cdchip" data-cdedit="${x.e.id}"><div class="e">${esc(x.e.icon||'⏳')}</div><div class="n">${esc(x.e.title)}</div><div class="v">${k?k+` <small>${k===1?'Tag':'Tage'}</small>`:'Heute'}</div></button>`}).join('')}</div>`:''}</div>`;
+}
+function cdRow(x){const e=x.e,n=cdDays(x.d),[g1,g2]=cdCol(e),past=n<0||(n===0&&e.done===today());
+ return `<button class="cdrow" data-cdedit="${e.id}" style="${past?'opacity:.5':''}"><span class="cdi" style="flex:none;background:${past?'var(--soft)':`linear-gradient(135deg,${g1}33,${g2}33)`}">${esc(e.icon||'⏳')}</span><span><b>${esc(e.title)}</b><span>${past?'vorbei · ':''}${WD[parse(x.d).getDay()]}, ${x.d.slice(8)}.${x.d.slice(5,7)}.${x.d.slice(0,4)!==today().slice(0,4)?x.d.slice(0,4):''}${e.yearly?' · jedes Jahr':''}${e.big&&!past?' · groß auf Start':''}</span></span><span class="r">${past?'✓':n===0?'Heute':n+`<small>${n===1?'Tag':'Tage'}</small>`}</span></button>`}
+function cdCard(){const up=cdAll().filter(x=>x.d>=today());
+ return `<a class="card" href="#countdowns" style="display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none"><span class="cdi" style="width:46px;height:46px;font-size:24px;border-radius:13px;background:var(--soft);flex:none">⏳</span><span style="flex:1"><b>Countdowns</b><span class="small mute" style="display:block">${up.length?up.length+' laufen · der nächste steht auf der Startseite':'Tage zählen bis zu etwas, worauf du dich freust'}</span></span><span style="width:20px;height:20px;flex:none;color:var(--mute);display:grid">${ic('right')}</span></a>`}
+function vCds(){
+ const t=today(),all=cdAll(),up=all.filter(x=>x.d>t||(x.d===t&&x.e.done!==t)),past=all.filter(x=>!up.includes(x)).reverse();
+ return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><div><h1>Countdowns</h1><p class="sub">${up.length?up.length+(up.length===1?' Countdown läuft':' Countdowns laufen'):'Worauf freust du dich?'}</p></div></div><button class="btn" data-cdadd style="min-height:44px;padding:0 16px">${ic('plus')}Neu</button></div>
+ ${up.length?`<div class="card"><h2>Laufend</h2>${up.map(cdRow).join('')}</div>`:`<div class="card"><p class="mute" style="margin:0">Noch kein Countdown. Tipp oben auf „Neu“, z. B. für ein Spiel, das bald erscheint, oder den nächsten Urlaub. Der nächste erscheint dann groß auf der Startseite.</p></div>`}
+ ${past.length?`<div class="card"><h2>Vorbei</h2>${past.map(cdRow).join('')}</div>`:''}`;
+}
+function sCd(id){
+ const old=id?S.entries[id]:null,gs=goals();let icon=old?.icon||CD_ICONS[0],col=old?.color??0;
+ const custom=!CD_ICONS.includes(icon);
+ sheet(sheetHead(old?'Countdown bearbeiten':'Neuer Countdown')+`<form id="frm" style="--c:var(--fin)">
+ <label class="f"><span>Worauf freust du dich?</span><input name="title" placeholder="z. B. Neues PS5-Spiel" autocomplete="off" value="${esc(old?.title||'')}" ${old?'':'autofocus'} required></label>
+ <label class="f"><span>Wann?</span><input type="date" name="date" value="${old?.date||addDays(today(),30)}" required></label>
+ <div class="f"><span>Symbol</span><div class="cdgrid" id="ics">${CD_ICONS.map(c=>`<button type="button" data-i="${c}">${c}</button>`).join('')}<input id="ici" maxlength="4" placeholder="eigenes" value="${custom?esc(icon):''}" aria-label="Eigenes Emoji"></div></div>
+ <div class="f"><span>Farbe</span><div id="cols" style="display:flex;gap:10px;flex-wrap:wrap;padding-left:4px">${CD_COL.map((c,i)=>`<button type="button" data-c="${i}" aria-label="Farbe" style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,${c[0]},${c[1]})"></button>`).join('')}</div></div>
+ <label class="row" style="background:var(--soft);margin:0 0 8px;cursor:pointer"><input type="checkbox" id="big" ${old?.big?'checked':''} style="width:24px;height:24px;accent-color:var(--ink)"><span class="t"><b>Groß auf der Startseite</b><span>Sonst steht der nächste Countdown groß</span></span></label>
+ <label class="row" style="background:var(--soft);margin:0 0 8px;cursor:pointer"><input type="checkbox" id="yr" ${old?.yearly?'checked':''} style="width:24px;height:24px;accent-color:var(--ink)"><span class="t"><b>Jedes Jahr wiederholen</b><span>Für Geburtstage und Jahrestage</span></span></label>
+ <label class="f" style="margin-top:6px"><span>Mit Sparziel verbinden</span><select id="gl"><option value="">Kein Sparziel</option>${gs.map(g=>`<option value="${g.id}" ${old?.goal===g.id?'selected':''}>${esc(g.name)} (${eur0.format(g.saved)} von ${eur0.format(g.target)})</option>`).join('')}<option value="new">+ Neues Sparziel anlegen</option></select></label>
+ <label class="f" id="glnf" style="display:none"><span>Wie viel brauchst du? (€)</span><input id="gln" inputmode="decimal" placeholder="z. B. 80"></label>
+ <button class="btn full" style="--c:var(--ink)">Speichern</button>${editBtns(id)}</form>`,s=>{
+  const f=s.querySelector('#frm'),ici=s.querySelector('#ici'),gl=s.querySelector('#gl');
+  const upd=()=>{s.querySelectorAll('#ics button').forEach(b=>b.classList.toggle('on',b.dataset.i===icon));s.querySelectorAll('#cols button').forEach(b=>b.style.boxShadow=+b.dataset.c===col?'0 0 0 3px var(--card),0 0 0 5px var(--ink)':'');s.querySelector('#glnf').style.display=gl.value==='new'?'':'none'};
+  s.querySelector('#ics').onclick=e=>{const b=e.target.closest('[data-i]');if(b){icon=b.dataset.i;ici.value='';upd()}};
+  ici.oninput=()=>{const v=ici.value.trim();icon=v||CD_ICONS[0];upd()};
+  s.querySelector('#cols').onclick=e=>{const b=e.target.closest('[data-c]');if(b){col=+b.dataset.c;upd()}};gl.onchange=upd;upd();
+  f.onsubmit=e=>{e.preventDefault();const t=f.title.value.trim();if(!t)return bad(f.title);if(!f.date.value)return bad(f.date);
+   let goal=gl.value;if(goal==='new'){const a=toNum(s.querySelector('#gln').value);if(!(a>0))return bad(s.querySelector('#gln'));const g={t:'goal',name:t,target:Math.round(a*100)/100,saved:0,date:today()};put(g);goal=g.id}
+   const big=s.querySelector('#big').checked;if(big)list('cd').filter(x=>x.big&&x.id!==id).forEach(x=>{x.big=false;x.u=Date.now()});
+   const nd=f.date.value;put({...(old||{}),t:'cd',title:t,date:nd,icon,color:col,big,yearly:s.querySelector('#yr').checked,goal,start:old?.start||today(),done:old&&old.date===nd?old.done:''});close();toast(`Countdown „${t}“ gespeichert`)}});
 }
 /* ---------- Dienstplan ---------- */
 const SHIFTS=[{k:'F',n:'Früh',l:'Frühdienst',b:'#f8c8d8',f:'#14161c'},{k:'S',n:'Spät',l:'Spätdienst',b:'#ffd38a',f:'#14161c'},{k:'N',n:'Nacht',l:'Nachtdienst',b:'#2c3570',f:'#fff'},{k:'B',n:'Büro',l:'Büro',b:'#c9ccd4',f:'#14161c'},{k:'X',n:'Frei',l:'frei',b:'#fff',f:'#14161c',line:1},{k:'U',n:'Urlaub',l:'Urlaub',b:'#a8e0b4',f:'#14161c'}];
@@ -1514,7 +1586,7 @@ function trTodayRows(){
 }
 function vSet(){
  const st=S.settings;
- return head('Mehr','Einstellungen und Daten')+trackersCard()+navCard()+
+ return head('Mehr','Einstellungen und Daten')+trackersCard()+cdCard()+navCard()+
  `<div class="split"><div class="card"><h2>Einstellungen</h2>
   <label class="f"><span>Dein Name</span><input id="p0" value="${esc(st.people[0])}"></label>
   <label class="f"><span>Name deiner Frau (für Einnahmen)</span><input id="p1" value="${esc(st.people[1])}"></label>
@@ -1539,8 +1611,8 @@ function vSet(){
 
 function trashItems(){
  const lim=Date.now()-60*864e5;
- const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&['expense','income','weight','waist','goal','tracker','show','appt'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='appt'?'Termin · '+x.title:x.t==='show'?'Serie · '+x.title:x.t==='tracker'?'Tracker · '+x.name:x.t==='goal'?'Sparziel · '+x.name:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
-  s:fmtDay(x.date||x.start||today()),a:x.t==='appt'?(x.time?x.time+' Uhr':'ganztägig'):x.t==='show'?`Staffel ${x.s} · Folge ${x.e}`:x.t==='tracker'?TR_KIND[x.kind].n:x.t==='goal'?eur.format(x.saved)+' von '+eur.format(x.target):x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
+ const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&['expense','income','weight','waist','goal','tracker','show','appt','cd'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='cd'?'Countdown · '+x.title:x.t==='appt'?'Termin · '+x.title:x.t==='show'?'Serie · '+x.title:x.t==='tracker'?'Tracker · '+x.name:x.t==='goal'?'Sparziel · '+x.name:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
+  s:fmtDay(x.date||x.start||today()),a:x.t==='cd'?(x.icon||'⏳'):x.t==='appt'?(x.time?x.time+' Uhr':'ganztägig'):x.t==='show'?`Staffel ${x.s} · Folge ${x.e}`:x.t==='tracker'?TR_KIND[x.kind].n:x.t==='goal'?eur.format(x.saved)+' von '+eur.format(x.target):x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
  const f=Object.values(S.fixed).filter(x=>x.ended&&x.ended>lim&&(x.del||x.to)).map(x=>({k:'f',id:x.id,u:x.ended,b:x.name,s:x.cat==='abos'?'Abo beendet':'Fixkosten beendet',a:eur.format(x.amount)}));
  return [...e,...f].sort((a,b)=>b.u-a.u).slice(0,40);
 }
@@ -1548,9 +1620,9 @@ function trashCard(){const l=trashItems();
  return `<div class="card" style="margin-top:14px"><h2>Zuletzt gelöscht</h2><p class="small mute" style="margin-top:-6px">Gelöschte Einträge der letzten 60 Tage. Tipp auf Wiederherstellen holt sie zurück.</p>
  ${l.length?`<div class="list" style="background:var(--bg);margin:0">${l.map(x=>`<div class="li"><div class="d"><b>${esc(x.b)}</b><span>${esc(x.s)} · ${esc(x.a)}</span></div><button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" data-restore="${x.k}:${x.id}">Wiederherstellen</button></div>`).join('')}</div>`:'<p class="mute small">Nichts gelöscht.</p>'}</div>`}
 function restoreFx(id){const f=S.fixed[id];if(!f)return;delete f.to;f.del=false;delete f.ended;f.u=Date.now();save();render()}
-const VIEWS={home:vHome,dienstplan:vDuty,termine:vAppts,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet,tracker:vTracker,serien:vShows,show:vShow};
+const VIEWS={home:vHome,dienstplan:vDuty,termine:vAppts,countdowns:vCds,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet,tracker:vTracker,serien:vShows,show:vShow};
 function render(){
- const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'||view==='dienstplan'||view==='termine'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':view==='tracker'?'einstellungen':view==='show'?'serien':a.id;
+ const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'||view==='dienstplan'||view==='termine'||view==='countdowns'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':view==='tracker'?'einstellungen':view==='show'?'serien':a.id;
  const pins=navPins(),lnk=(x,cls)=>`<a href="#${x.id}" class="${cls} ${x.id===navId?'on':''}" style="--c:${x.c}" ${x.id===navId?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`;
  $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>lnk(x,'d-only')).join('')+pins.map(id=>lnk(AREAS.find(a=>a.id===id),'m-only')).join('')+`<button class="m-only ${pins.includes(navId)?'':'on'}" data-all aria-label="Alle Bereiche">${ic('grid')}<span>Alle</span></button>`;
  $('#main').innerHTML=VIEWS[view]?VIEWS[view]():VIEWS.home();
@@ -1694,10 +1766,14 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-brange],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],[data-shw],[data-shs],[data-she],[data-shep],[data-shst],[data-shstar],[data-shedit],[data-all],[data-npin],[data-nmv],[data-apadd],[data-apedit],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-brange],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],[data-shw],[data-shs],[data-she],[data-shep],[data-shst],[data-shstar],[data-shedit],[data-all],[data-npin],[data-nmv],[data-apadd],[data-apedit],[data-cdadd],[data-cdedit],[data-cdgo],[data-cddone],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if('apadd' in g.dataset)return sAppt();
  if(g.dataset.apedit)return sAppt(g.dataset.apedit);
+ if('cdadd' in g.dataset)return sCd();
+ if(g.dataset.cdedit)return sCd(g.dataset.cdedit);
+ if('cdgo' in g.dataset){location.hash='countdowns';return}
+ if(g.dataset.cddone){const x=S.entries[g.dataset.cddone];if(x){x.done=today();x.u=Date.now();save();render();toast(`„${x.title}“ abgehakt`,'Rückgängig',()=>{x.done='';x.u=Date.now();save();render()})}return}
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
   if(m==='fin')finYM=addMonths(finYM,d)>cap?cap:addMonths(finYM,d);if(m==='read')readYM=addMonths(readYM,d)>cap?cap:addMonths(readYM,d);if(m==='study')studyYM=addMonths(studyYM,d)>cap?cap:addMonths(studyYM,d);if(m==='tr')trYM=addMonths(trYM,d)>cap?cap:addMonths(trYM,d);if(m==='gym')gymYM=addMonths(gymYM,d)>cap?cap:addMonths(gymYM,d);return render()}
