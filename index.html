@@ -163,6 +163,9 @@ nav .brand{display:none}
 .aprow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink)}
 .aprow>i{width:4px;align-self:stretch;border-radius:2px;flex:none}.aprow>span{flex:1;min-width:0}.aprow b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aprow>span>span{font-size:13px;color:var(--mute)}
 .apbox{width:50px;flex:none;text-align:center;border-radius:12px;padding:5px 0;background:var(--soft);font:800 18px/1.1 'Inter Tight',Inter,sans-serif}.apbox small{display:block;font:700 9.5px/1.3 Inter,sans-serif;letter-spacing:.3px;opacity:.8}.apbox.hl{background:#5b6070;color:#fff}
+.apdt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+.apdt input{-webkit-appearance:none;appearance:none;display:block;height:48px;min-width:0;margin:0;line-height:46px;text-align:left}
+.apdt input::-webkit-date-and-time-value{text-align:left;margin:0;line-height:46px}
 .card.apt h2+.aprow{border-top:0}
 .dpt .wkd .td .shc{box-shadow:inset 0 0 0 2.5px var(--ink)}
 
@@ -509,8 +512,8 @@ function sAppt(id,pre){
  const old=id?S.entries[id]:null;let col=old?.color||AP_COL[0],allDay=old?!old.time:false;
  sheet(sheetHead(old?'Termin bearbeiten':'Neuer Termin')+`<form id="frm">
  <label class="f"><span>Was?</span><input name="title" placeholder="z. B. Zahnarzt" autocomplete="off" value="${esc(old?.title||'')}" ${old?'':'autofocus'} required></label>
- <div style="display:flex;gap:10px"><label class="f" style="flex:1"><span>Wann?</span><input type="date" name="date" value="${old?.date||pre||today()}" required></label>
- <label class="f" style="flex:1" id="tmf"><span>Uhrzeit</span><input type="time" name="time" value="${old?.time||''}"></label></div>
+ <div class="apdt"><label class="f"><span>Wann?</span><input type="date" name="date" value="${old?.date||pre||today()}" required></label>
+ <label class="f" id="tmf"><span>Uhrzeit</span><input type="time" name="time" value="${old?.time||''}"></label></div>
  <label class="row" style="background:var(--soft);margin:-2px 0 14px;cursor:pointer"><input type="checkbox" id="ad" ${allDay?'checked':''} style="width:24px;height:24px;accent-color:var(--ink)"><span class="t"><b>Ganztägig</b><span>Ohne Uhrzeit, z. B. Geburtstag oder Feiertag</span></span></label>
  <div class="f"><span>Farbe</span><div id="cols" style="display:flex;gap:10px;flex-wrap:wrap;padding-left:4px">${AP_COL.map(c=>`<button type="button" data-c="${c}" aria-label="Farbe" style="width:32px;height:32px;border-radius:50%;background:${c}"></button>`).join('')}</div></div>
  <p class="small mute" id="apd" style="background:var(--soft);border-radius:14px;padding:12px;margin:0 0 14px"></p>
@@ -1531,7 +1534,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.41</p>`;
+ <p class="small mute">Tracking · Version 0.42</p>`;
 }
 
 function trashItems(){
