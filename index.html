@@ -168,14 +168,14 @@ nav .brand{display:none}
 .apdt input::-webkit-date-and-time-value{text-align:left;margin:0;line-height:46px}
 .card.apt h2+.aprow{border-top:0}
 .cdt{background:linear-gradient(135deg,var(--g1),var(--g2));min-height:0;gap:0;padding:0;cursor:pointer}
-.cdh{display:block;padding:18px;color:#fff;text-decoration:none;text-align:left;width:100%;font:inherit}
-.cdtop{display:flex;gap:14px;align-items:center}.cdi{width:54px;height:54px;flex:none;border-radius:16px;background:#ffffff2e;display:grid;place-items:center;font-size:30px;line-height:1}
-.cdh .t{font:700 18px/1.25 'Inter Tight',Inter,sans-serif;overflow-wrap:anywhere}.cdh .s{font-size:13.5px;opacity:.88;margin-top:2px}
+.cdh{display:block;padding:12px 14px;color:#fff;text-decoration:none;text-align:left;width:100%;font:inherit}
+.cdtop{display:flex;gap:12px;align-items:center}.cdtop>div:nth-child(2){flex:1;min-width:0}.cdi{width:54px;height:54px;flex:none;border-radius:16px;background:#ffffff2e;display:grid;place-items:center;font-size:30px;line-height:1}.cdh .cdi{width:40px;height:40px;border-radius:12px;font-size:22px}.cdr{text-align:right;flex:none}.cdr b{font:800 28px/1 'Inter Tight',Inter,sans-serif;letter-spacing:-1px}.cdr small{display:block;font-size:11.5px;font-weight:600;opacity:.85}
+.cdh .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 15.5px/1.25 'Inter Tight',Inter,sans-serif;overflow-wrap:anywhere}.cdh .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;opacity:.88;margin-top:2px}
 .cdn{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px}.cdn b{font:800 clamp(48px,13vw,60px)/1 'Inter Tight',Inter,sans-serif;letter-spacing:-2px}.cdn span{font-size:19px;font-weight:600}
-.cdbar{height:8px;background:#ffffff40;border-radius:9px;margin-top:12px;overflow:hidden}.cdbar i{display:block;height:100%;border-radius:9px;background:#fff}
-.cdft{font-size:13px;opacity:.88;margin-top:8px;display:flex;justify-content:space-between;gap:10px}
-.cdchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 12px 12px}
-.cdchip{background:#ffffff26;border-radius:14px;padding:10px;color:#fff;text-align:left;font:inherit;min-width:0}.cdchip .e{font-size:22px;line-height:1.1}.cdchip .n{font-size:12.5px;opacity:.9;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cdchip .v{font:800 20px/1.1 'Inter Tight',Inter,sans-serif;margin-top:2px}.cdchip .v small{font:600 12px Inter,sans-serif;opacity:.85}
+.cdbar{height:5px;background:#ffffff40;border-radius:9px;margin-top:10px;overflow:hidden}.cdbar i{display:block;height:100%;border-radius:9px;background:#fff}
+.cdft{font-size:12px;opacity:.88;margin-top:6px;display:flex;justify-content:space-between;gap:10px}
+.cdchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 10px 10px}
+.cdchip{display:flex;align-items:center;gap:6px;background:#ffffff26;border-radius:11px;padding:6px 8px;color:#fff;text-align:left;font:inherit;min-width:0}.cdchip .e{font-size:17px;line-height:1;flex:none}.cdchip>span:last-child{min-width:0}.cdchip .n{font-size:11.5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cdchip .v{font:800 15px/1.15 'Inter Tight',Inter,sans-serif}.cdchip .v small{font:600 12px Inter,sans-serif;opacity:.85}
 .cdgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cdgrid button{aspect-ratio:1;border-radius:14px;background:var(--soft);font-size:clamp(22px,6vw,28px);line-height:1}.cdgrid button.on{background:color-mix(in srgb,var(--fin) 14%,var(--card));box-shadow:inset 0 0 0 2.5px var(--fin)}
 .cdgrid input{grid-column:span 2;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:center;font-size:15px;min-width:0;padding:0 6px}
 .cdrow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink);font:inherit}.card h2+.cdrow{border-top:0}
@@ -493,7 +493,6 @@ function vHome(){
  <a class="tile wide" href="#studium" style="--c:var(--study)"><div class="lab">${ic('cap')}Studium im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${stM} ${stM===1?'Tag':'Tage'}</div><div class="note">${modA.length?modA.length+' Module offen':'Ab 30 Minuten zählt der Tag'}</div></div>
   <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${(smh[addDays(t,i-13)]||0)>=30?'on':''}"></i>`).join('')}</div></a>
- ${cdTile()}
  </div>
  <div class="sec">Heute</div><div class="today">${todo.map(x=>`<button class="row ${x.done?'done':''}" style="--c:${x.c}" data-act="${x.act}"><span class="ic">${ic(x.i)}</span><span class="t"><b>${x.b}</b><span>${x.s}</span></span><span class="chk">${x.done?ic('check'):''}</span></button>`).join('')}${trTodayRows()}</div>
  ${shTile()}
@@ -504,7 +503,7 @@ function vHome(){
   <button data-act="body" style="--c:var(--body)"><span>${ic('scale')}</span>Gewicht</button>
   <button data-act="gym" style="--c:var(--gym)"><span>${ic('check')}</span>Training</button>
  </div>
- <div style="height:18px"></div>${wrTile(false)}${rewardTile()}`;
+ <div style="height:18px"></div>${wrTile(false)}${rewardTile()}${cdTile()}`;
 }
 /* ---------- Termine ---------- */
 const AP_COL=['#1f8fd1','#e0569a','#1fa463','#e8930c','#8a4fd8','#5b6070'];
@@ -560,17 +559,14 @@ function cdGoal(e){const g=e.goal&&S.entries[e.goal];return g&&!g.del?g:null}
 function cdTile(){
  const t=today(),all=cdAll().filter(x=>x.d>t||(x.d===t&&x.e.done!==t));if(!all.length)return '';
  const hero=all.find(x=>x.e.big)||all[0],rest=all.filter(x=>x!==hero).slice(0,3),e=hero.e,n=cdDays(hero.d),[g1,g2]=n?cdCol(e):['#f0761a','#e0508a'],gl=cdGoal(e),dt=apDuty(hero.d);
+ const sub=[WD[parse(hero.d).getDay()]+', '+parse(hero.d).getDate()+'. '+MON[parse(hero.d).getMonth()]+(hero.d.slice(0,4)!==t.slice(0,4)?' '+hero.d.slice(0,4):''),dt].filter(Boolean).join(' · ');
  let body;
- if(!n)body=`<div class="cdtop"><div class="cdi">${esc(e.icon||'⏳')}</div><div><div class="t">Heute ist es so weit! 🎉</div><div class="s">${esc(e.title)}</div></div></div>
-  ${gl?`<div style="font-size:14.5px;margin-top:14px">Sparziel: ${eur0.format(gl.saved)} von ${eur0.format(gl.target)}${gl.saved>=gl.target?' ✓':''}</div>`:''}<div class="cdft" style="margin-top:12px"><span>Tippen: als erledigt abhaken</span><span>✓</span></div>`;
- else{const st=e.start||e.date,tot=Math.max(1,dayNo(hero.d)-dayNo(st<hero.d?st:t)),p=Math.min(100,Math.max(3,100-n/tot*100)),wk=Math.floor(n/7);
-  body=`<div class="cdtop"><div class="cdi">${esc(e.icon||'⏳')}</div><div><div class="t">${esc(e.title)}</div><div class="s">${cdLong(hero.d)}</div></div></div>
-  <div class="cdn"><b>${n}</b><span>${n===1?'Tag':'Tage'}</span></div>
-  ${(()=>{const l=[n===1?'Morgen ist es so weit':wk>=2?wk+' Wochen'+(n%7?' und '+(n%7)+(n%7===1?' Tag':' Tage'):''):'',dt?'an dem Tag: '+dt:''].filter(Boolean).join(' · ');return l?`<div style="font-size:14px;opacity:.9">${l}</div>`:''})()}
-  <div class="cdbar"><i style="width:${gl?Math.min(100,gl.saved/gl.target*100):p}%"></i></div>
-  <div class="cdft"><span>${gl?'Sparziel '+eur0.format(gl.target):'eingetragen am '+fmtD(st)}</span><span>${gl?eur0.format(gl.saved)+' drin':'Alle ›'}</span></div>`}
- return `<div class="tile wide cdt" style="--g1:${g1};--g2:${g2}"><button class="cdh" ${n?'data-cdgo':`data-cddone="${e.id}"`}>${body}</button>
- ${rest.length?`<div class="cdchips">${rest.map(x=>{const k=cdDays(x.d);return `<button class="cdchip" data-cdedit="${x.e.id}"><div class="e">${esc(x.e.icon||'⏳')}</div><div class="n">${esc(x.e.title)}</div><div class="v">${k?k+` <small>${k===1?'Tag':'Tage'}</small>`:'Heute'}</div></button>`}).join('')}</div>`:''}</div>`;
+ if(!n)body=`<div class="cdtop"><div class="cdi">${esc(e.icon||'⏳')}</div><div><div class="t">Heute ist es so weit! 🎉</div><div class="s">${esc(e.title)}${gl?' · Sparziel '+eur0.format(gl.saved)+' von '+eur0.format(gl.target):''}</div></div><div class="cdr"><b>✓</b><small>abhaken</small></div></div>`;
+ else{const st=e.start||e.date,tot=Math.max(1,dayNo(hero.d)-dayNo(st<hero.d?st:t)),p=Math.min(100,Math.max(3,100-n/tot*100));
+  body=`<div class="cdtop"><div class="cdi">${esc(e.icon||'⏳')}</div><div><div class="t">${esc(e.title)}</div><div class="s">${sub}</div></div><div class="cdr"><b>${n}</b><small>${n===1?'Tag':'Tage'}</small></div></div>
+  <div class="cdbar"><i style="width:${gl?Math.min(100,gl.saved/gl.target*100):p}%"></i></div>${gl?`<div class="cdft"><span>Sparziel ${eur0.format(gl.target)}</span><span>${eur0.format(gl.saved)} drin</span></div>`:''}`}
+ return `<div class="tile wide cdt" style="--g1:${g1};--g2:${g2};margin-top:14px"><button class="cdh" ${n?'data-cdgo':`data-cddone="${e.id}"`}>${body}</button>
+ ${rest.length?`<div class="cdchips">${rest.map(x=>{const k=cdDays(x.d);return `<button class="cdchip" data-cdedit="${x.e.id}"><span class="e">${esc(x.e.icon||'⏳')}</span><span><div class="v">${k?k+` <small>${k===1?'Tag':'Tage'}</small>`:'Heute'}</div><div class="n">${esc(x.e.title)}</div></span></button>`}).join('')}</div>`:''}</div>`;
 }
 function cdRow(x){const e=x.e,n=cdDays(x.d),[g1,g2]=cdCol(e),past=n<0||(n===0&&e.done===today());
  return `<button class="cdrow" data-cdedit="${e.id}" style="${past?'opacity:.5':''}"><span class="cdi" style="flex:none;background:${past?'var(--soft)':`linear-gradient(135deg,${g1}33,${g2}33)`}">${esc(e.icon||'⏳')}</span><span><b>${esc(e.title)}</b><span>${past?'vorbei · ':''}${WD[parse(x.d).getDay()]}, ${x.d.slice(8)}.${x.d.slice(5,7)}.${x.d.slice(0,4)!==today().slice(0,4)?x.d.slice(0,4):''}${e.yearly?' · jedes Jahr':''}${e.big&&!past?' · groß auf Start':''}</span></span><span class="r">${past?'✓':n===0?'Heute':n+`<small>${n===1?'Tag':'Tage'}</small>`}</span></button>`}
@@ -1606,7 +1602,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.42</p>`;
+ <p class="small mute">Tracking · Version 0.43</p>`;
 }
 
 function trashItems(){
