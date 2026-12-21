@@ -157,6 +157,13 @@ nav .brand{display:none}
 .dpt .wkd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .dpt .wkd div{text-align:center;font-size:11px;font-weight:600;color:var(--mute)}
 .dpt .wkd .shc{width:100%;max-width:64px;margin:4px auto 0;height:40px;font-size:17px}
+.dpt .wkd .apdot{display:block;width:6px;height:6px;border-radius:50%;background:var(--body);margin:4px auto 0}
+.apt.apempty{flex-direction:row;align-items:center;gap:10px;padding:10px 12px 10px 16px}
+.apadd{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--mute)}.apadd svg{width:18px;height:18px}
+.aprow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink)}
+.aprow>i{width:4px;align-self:stretch;border-radius:2px;flex:none}.aprow>span{flex:1;min-width:0}.aprow b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aprow>span>span{font-size:13px;color:var(--mute)}
+.apbox{width:50px;flex:none;text-align:center;border-radius:12px;padding:5px 0;background:var(--soft);font:800 18px/1.1 'Inter Tight',Inter,sans-serif}.apbox small{display:block;font:700 9.5px/1.3 Inter,sans-serif;letter-spacing:.3px;opacity:.8}.apbox.hl{background:#5b6070;color:#fff}
+.card.apt h2+.aprow{border-top:0}
 .dpt .wkd .td .shc{box-shadow:inset 0 0 0 2.5px var(--ink)}
 
 .chart{position:relative}
@@ -465,6 +472,7 @@ function vHome(){
   <div><div class="big">${readM} ${readM===1?'Tag':'Tage'}</div><div class="note">Letzte 14 Tage</div></div>
   <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${rd.has(addDays(t,i-13))?'on':''}"></i>`).join('')}</div></a>
  ${dutyTile()}
+ ${apptTile()}
  <a class="tile wide" href="#studium" style="--c:var(--study)"><div class="lab">${ic('cap')}Studium im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${stM} ${stM===1?'Tag':'Tage'}</div><div class="note">${modA.length?modA.length+' Module offen':'Ab 30 Minuten zählt der Tag'}</div></div>
   <div class="dots">${Array.from({length:14},(_,i)=>`<i class="${(smh[addDays(t,i-13)]||0)>=30?'on':''}"></i>`).join('')}</div></a>
@@ -480,6 +488,48 @@ function vHome(){
  </div>
  <div style="height:18px"></div>${wrTile(false)}${rewardTile()}`;
 }
+/* ---------- Termine ---------- */
+const AP_COL=['#1f8fd1','#e0569a','#1fa463','#e8930c','#8a4fd8','#5b6070'];
+const apSort=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
+function appts(){return list('appt').sort(apSort)}
+function apDays(){const s=new Set();list('appt').forEach(e=>s.add(e.date));return s}
+function apDuty(d){const k=duties()[d];if(!k)return '';return k==='X'?'da hast du frei':k==='U'?'im Urlaub':shOf(k).l}
+function apBox(d){const t=today(),hl=d===t,top=hl?'HEUTE':d===addDays(t,1)?'MORGEN':WD[parse(d).getDay()].toUpperCase();
+ return `<div class="apbox ${hl?'hl':''}"><small>${top}</small>${parse(d).getDate()}</div>`}
+function apRow(e,showMon){const dt=apDuty(e.date),mo=showMon&&ymOf(e.date)!==ymOf(today())?` · ${parse(e.date).getDate()}. ${MON[parse(e.date).getMonth()]}`:'';
+ return `<button class="aprow" data-apedit="${e.id}">${apBox(e.date)}<i style="background:${e.color||AP_COL[0]}"></i><span><b>${esc(e.title)}</b><span>${e.time?e.time+' Uhr':'ganztägig'}${mo}${dt?' · '+dt:''}</span></span></button>`}
+function apptTile(){
+ const up=appts().filter(e=>e.date>=today());
+ if(!up.length)return `<div class="tile dpt apt apempty"><a href="#termine" class="lab" style="color:var(--mute);text-decoration:none">${ic('cal')}<span style="color:var(--ink)">Termine</span></a><a href="#termine" style="flex:1;font-size:14px;color:var(--mute);text-decoration:none">· keine anstehenden</a><button class="apadd" data-apadd aria-label="Termin eintragen">${ic('plus')}</button></div>`;
+ const rest=up.length-3;
+ return `<div class="tile dpt apt"><div style="display:flex;justify-content:space-between;align-items:center"><div class="lab">${ic('cal')}Termine</div><span class="note"><button data-apadd style="color:inherit;font:inherit">+ Termin</button> &nbsp;·&nbsp; <a href="#termine" style="color:inherit;text-decoration:none">Alle ›</a></span></div>
+ <div>${up.slice(0,3).map(e=>apRow(e,true)).join('')}</div>${rest>0?`<a href="#termine" class="note" style="text-decoration:none">+ ${rest} ${rest===1?'weiterer':'weitere'}</a>`:''}</div>`;
+}
+function sAppt(id,pre){
+ const old=id?S.entries[id]:null;let col=old?.color||AP_COL[0],allDay=old?!old.time:false;
+ sheet(sheetHead(old?'Termin bearbeiten':'Neuer Termin')+`<form id="frm">
+ <label class="f"><span>Was?</span><input name="title" placeholder="z. B. Zahnarzt" autocomplete="off" value="${esc(old?.title||'')}" ${old?'':'autofocus'} required></label>
+ <div style="display:flex;gap:10px"><label class="f" style="flex:1"><span>Wann?</span><input type="date" name="date" value="${old?.date||pre||today()}" required></label>
+ <label class="f" style="flex:1" id="tmf"><span>Uhrzeit</span><input type="time" name="time" value="${old?.time||''}"></label></div>
+ <label class="row" style="background:var(--soft);margin:-2px 0 14px;cursor:pointer"><input type="checkbox" id="ad" ${allDay?'checked':''} style="width:24px;height:24px;accent-color:var(--ink)"><span class="t"><b>Ganztägig</b><span>Ohne Uhrzeit, z. B. Geburtstag oder Feiertag</span></span></label>
+ <div class="f"><span>Farbe</span><div id="cols" style="display:flex;gap:10px;flex-wrap:wrap;padding-left:4px">${AP_COL.map(c=>`<button type="button" data-c="${c}" aria-label="Farbe" style="width:32px;height:32px;border-radius:50%;background:${c}"></button>`).join('')}</div></div>
+ <p class="small mute" id="apd" style="background:var(--soft);border-radius:14px;padding:12px;margin:0 0 14px"></p>
+ <button class="btn full">Speichern</button>${editBtns(id)}</form>`,s=>{
+  const f=s.querySelector('#frm'),tm=s.querySelector('#tmf'),ad=s.querySelector('#ad'),apd=s.querySelector('#apd');
+  const upd=()=>{tm.style.opacity=allDay?.35:1;f.time.disabled=allDay;s.querySelectorAll('#cols button').forEach(b=>b.style.boxShadow=b.dataset.c===col?'0 0 0 3px var(--card),0 0 0 5px var(--ink)':'');
+   const k=duties()[f.date.value];apd.innerHTML=k?`An dem Tag: <b style="color:var(--ink)">${k==='X'?'frei':shOf(k).l}</b> (aus dem Dienstplan)`:'An dem Tag ist im Dienstplan nichts eingetragen.'};
+  ad.onchange=()=>{allDay=ad.checked;upd()};f.date.oninput=upd;f.date.onchange=upd;
+  s.querySelector('#cols').onclick=e=>{const b=e.target.closest('[data-c]');if(b){col=b.dataset.c;upd()}};upd();
+  f.onsubmit=e=>{e.preventDefault();const t=f.title.value.trim();if(!t)return bad(f.title);if(!f.date.value)return bad(f.date);
+   const time=allDay?'':f.time.value;put({...(old||{}),t:'appt',title:t,date:f.date.value,time,color:col});close();toast(`Termin „${t}“ gespeichert`)}});
+}
+function vAppts(){
+ const t=today(),all=appts(),up=all.filter(e=>e.date>=t),past=all.filter(e=>e.date<t&&e.date>=addDays(t,-60)).reverse();
+ const by={};up.forEach(e=>{(by[ymOf(e.date)]=by[ymOf(e.date)]||[]).push(e)});
+ return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><div><h1>Termine</h1><p class="sub">${up.length?up.length+(up.length===1?' Termin kommt':' Termine kommen'):'Keine anstehenden Termine'}</p></div></div><button class="btn" data-apadd style="min-height:44px;padding:0 16px">${ic('plus')}Termin</button></div>
+ ${Object.keys(by).map(ym=>`<div class="card apt"><h2>${MON[+ym.slice(5)-1]} ${ym.slice(0,4)}</h2>${by[ym].map(e=>apRow(e,false)).join('')}</div>`).join('')||`<div class="card"><p class="mute" style="margin:0">Noch nichts geplant. Tipp oben auf „Termin“, um einen einzutragen.</p></div>`}
+ ${past.length?`<div class="card apt" style="opacity:.75"><h2>Vergangen</h2>${past.map(e=>apRow(e,true)).join('')}</div>`:''}`;
+}
 /* ---------- Dienstplan ---------- */
 const SHIFTS=[{k:'F',n:'Früh',l:'Frühdienst',b:'#f8c8d8',f:'#14161c'},{k:'S',n:'Spät',l:'Spätdienst',b:'#ffd38a',f:'#14161c'},{k:'N',n:'Nacht',l:'Nachtdienst',b:'#2c3570',f:'#fff'},{k:'B',n:'Büro',l:'Büro',b:'#c9ccd4',f:'#14161c'},{k:'X',n:'Frei',l:'frei',b:'#fff',f:'#14161c',line:1},{k:'U',n:'Urlaub',l:'Urlaub',b:'#a8e0b4',f:'#14161c'}];
 const shOf=k=>SHIFTS.find(x=>x.k===k);
@@ -488,14 +538,14 @@ let dpYM=null,dpSel=null;
 function duties(){const m={};list('shift').forEach(e=>{m[e.date]=e.k});return m}
 function dutyText(k,day){if(!k)return day==='Heute'?'Heute nichts eingetragen':'morgen offen';const x=shOf(k);const w=k==='X'?'frei':k==='U'?'Urlaub':k==='B'?'Büro':x.l;return day==='Heute'?`Heute ${w}`:`morgen ${w}`}
 function dutyTile(){
- const t=today(),D=duties(),tm=addDays(t,1);
+ const t=today(),D=duties(),tm=addDays(t,1),AD=apDays();
  let note='Tippen zum Eintragen';
  if(D[t]==='U'){let e=t;while(D[addDays(e,1)]==='U')e=addDays(e,1);note=`Urlaub bis ${WD[parse(e).getDay()]} ${parse(e).getDate()}.`}
  else{for(let i=1;i<=60;i++){const d=addDays(t,i);if(D[d]==='U'){let e=d;while(D[addDays(e,1)]==='U')e=addDays(e,1);note=`Urlaub ab ${WD[parse(d).getDay()]} ${parse(d).getDate()}.`+(e!==d?` bis ${WD[parse(e).getDay()]} ${parse(e).getDate()}.`:'');break}}}
  if(note==='Tippen zum Eintragen'&&Object.keys(D).length)note='Tippen für den ganzen Monat';
  return `<a class="tile dpt" href="#dienstplan"><div style="display:flex;justify-content:space-between;align-items:center"><div class="lab">${ic('cal')}Dienstplan</div><span class="note">Monat ›</span></div>
  <div><div style="font:700 21px/1.25 'Inter Tight',Inter,sans-serif">${dutyText(D[t],'Heute')} · ${dutyText(D[tm],'morgen')}</div><div class="note">${note}</div></div>
- <div class="wkd">${Array.from({length:7},(_,i)=>{const d=addDays(t,i),k=D[d];return `<div class="${i?'':'td'}">${WD[parse(d).getDay()]} ${parse(d).getDate()}<span class="shc" style="${k?shVars(k):'--b:var(--soft);--f:var(--mute)'}">${k||'·'}</span></div>`}).join('')}</div></a>`;
+ <div class="wkd">${Array.from({length:7},(_,i)=>{const d=addDays(t,i),k=D[d];return `<div class="${i?'':'td'}">${WD[parse(d).getDay()]} ${parse(d).getDate()}<span class="shc" style="${k?shVars(k):'--b:var(--soft);--f:var(--mute)'}">${k||'·'}</span>${AD.has(d)?'<i class="apdot"></i>':''}</div>`}).join('')}</div></a>`;
 }
 function vDuty(){
  const t=today();if(!dpYM)dpYM=ymOf(t);const ym=dpYM,D=duties();
@@ -1481,13 +1531,13 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.40</p>`;
+ <p class="small mute">Tracking · Version 0.41</p>`;
 }
 
 function trashItems(){
  const lim=Date.now()-60*864e5;
- const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&['expense','income','weight','waist','goal','tracker','show'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='show'?'Serie · '+x.title:x.t==='tracker'?'Tracker · '+x.name:x.t==='goal'?'Sparziel · '+x.name:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
-  s:fmtDay(x.date||x.start||today()),a:x.t==='show'?`Staffel ${x.s} · Folge ${x.e}`:x.t==='tracker'?TR_KIND[x.kind].n:x.t==='goal'?eur.format(x.saved)+' von '+eur.format(x.target):x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
+ const e=Object.values(S.entries).filter(x=>x.del&&x.u>lim&&['expense','income','weight','waist','goal','tracker','show','appt'].includes(x.t)).map(x=>({k:'e',id:x.id,u:x.u,b:x.t==='appt'?'Termin · '+x.title:x.t==='show'?'Serie · '+x.title:x.t==='tracker'?'Tracker · '+x.name:x.t==='goal'?'Sparziel · '+x.name:x.t==='income'?incLabel(x):x.t==='expense'?cat(x.cat).name+(x.note?' · '+x.note:''):x.t==='weight'?'Gewicht':'Bauchumfang',
+  s:fmtDay(x.date||x.start||today()),a:x.t==='appt'?(x.time?x.time+' Uhr':'ganztägig'):x.t==='show'?`Staffel ${x.s} · Folge ${x.e}`:x.t==='tracker'?TR_KIND[x.kind].n:x.t==='goal'?eur.format(x.saved)+' von '+eur.format(x.target):x.amount?(x.t==='income'?'+':'−')+eur.format(x.amount):n1(x.value)+(x.t==='weight'?' kg':' cm')}));
  const f=Object.values(S.fixed).filter(x=>x.ended&&x.ended>lim&&(x.del||x.to)).map(x=>({k:'f',id:x.id,u:x.ended,b:x.name,s:x.cat==='abos'?'Abo beendet':'Fixkosten beendet',a:eur.format(x.amount)}));
  return [...e,...f].sort((a,b)=>b.u-a.u).slice(0,40);
 }
@@ -1495,9 +1545,9 @@ function trashCard(){const l=trashItems();
  return `<div class="card" style="margin-top:14px"><h2>Zuletzt gelöscht</h2><p class="small mute" style="margin-top:-6px">Gelöschte Einträge der letzten 60 Tage. Tipp auf Wiederherstellen holt sie zurück.</p>
  ${l.length?`<div class="list" style="background:var(--bg);margin:0">${l.map(x=>`<div class="li"><div class="d"><b>${esc(x.b)}</b><span>${esc(x.s)} · ${esc(x.a)}</span></div><button class="btn ghost" style="min-height:40px;padding:0 12px;font-size:14px" data-restore="${x.k}:${x.id}">Wiederherstellen</button></div>`).join('')}</div>`:'<p class="mute small">Nichts gelöscht.</p>'}</div>`}
 function restoreFx(id){const f=S.fixed[id];if(!f)return;delete f.to;f.del=false;delete f.ended;f.u=Date.now();save();render()}
-const VIEWS={home:vHome,dienstplan:vDuty,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet,tracker:vTracker,serien:vShows,show:vShow};
+const VIEWS={home:vHome,dienstplan:vDuty,termine:vAppts,rueckblick:vReview,belohnungen:vRewards,finanzen:vFin,abos:vAbos,einnahmen:vEin,ausgaben:vAus,fixkosten:vFix,sparrate:vRate,vormonate:vCmp,koerper:vBody,training:vGym,lesen:vRead,studium:vStudy,einstellungen:vSet,tracker:vTracker,serien:vShows,show:vShow};
 function render(){
- const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'||view==='dienstplan'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':view==='tracker'?'einstellungen':view==='show'?'serien':a.id;
+ const a=AREAS.find(x=>x.id===view)||AREAS[0],navId=view==='belohnungen'||view==='rueckblick'||view==='dienstplan'||view==='termine'?'home':['abos','einnahmen','ausgaben','fixkosten','sparrate','vormonate'].includes(view)?'finanzen':view==='tracker'?'einstellungen':view==='show'?'serien':a.id;
  const pins=navPins(),lnk=(x,cls)=>`<a href="#${x.id}" class="${cls} ${x.id===navId?'on':''}" style="--c:${x.c}" ${x.id===navId?'aria-current="page"':''}>${ic(x.icon)}<span>${x.name}</span></a>`;
  $('#nav').innerHTML='<div class="brand">Tracking</div>'+AREAS.map(x=>lnk(x,'d-only')).join('')+pins.map(id=>lnk(AREAS.find(a=>a.id===id),'m-only')).join('')+`<button class="m-only ${pins.includes(navId)?'':'on'}" data-all aria-label="Alle Bereiche">${ic('grid')}<span>Alle</span></button>`;
  $('#main').innerHTML=VIEWS[view]?VIEWS[view]():VIEWS.home();
@@ -1641,8 +1691,10 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-brange],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],[data-shw],[data-shs],[data-she],[data-shep],[data-shst],[data-shstar],[data-shedit],[data-all],[data-npin],[data-nmv],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-brange],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],[data-shw],[data-shs],[data-she],[data-shep],[data-shst],[data-shstar],[data-shedit],[data-all],[data-npin],[data-nmv],[data-apadd],[data-apedit],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
+ if('apadd' in g.dataset)return sAppt();
+ if(g.dataset.apedit)return sAppt(g.dataset.apedit);
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
   if(m==='fin')finYM=addMonths(finYM,d)>cap?cap:addMonths(finYM,d);if(m==='read')readYM=addMonths(readYM,d)>cap?cap:addMonths(readYM,d);if(m==='study')studyYM=addMonths(studyYM,d)>cap?cap:addMonths(studyYM,d);if(m==='tr')trYM=addMonths(trYM,d)>cap?cap:addMonths(trYM,d);if(m==='gym')gymYM=addMonths(gymYM,d)>cap?cap:addMonths(gymYM,d);return render()}
