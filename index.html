@@ -578,24 +578,26 @@ function toCheck(id){const e=S.entries[id];if(!e||e.del)return;const t=today();
  if(e.rep){k=uid();const prev=e.date||t;S.entries[k]={id:k,t:'todo',title:e.title,date:prev,rep:'',imp:e.imp,start:e.start,done:t,from:id,prev,u:Date.now()};put({...e,date:toNext(e)})}
  else put({...e,done:t});
  toast(e.rep?`Erledigt, wieder am ${toShort(S.entries[id].date)}`:'Erledigt','Rückgängig',()=>toCheck(k))}
-function toRow(e){const t=today(),late=!e.done&&e.date&&e.date<t,du=e.date>t?apDuty(e.date):'';
+function toRow(e,home){const t=today(),late=!e.done&&e.date&&e.date<t,du=e.date>t?apDuty(e.date):'';
  const sub=e.done?(e.done===t?'':'erledigt '+(e.done===addDays(t,-1)?'gestern':'am '+toShort(e.done))):[!e.date?'':late?`seit ${e.date===addDays(t,-1)?'gestern':toShort(e.date)} offen`:e.date===t?'heute':e.date===addDays(t,1)?'morgen':toShort(e.date),du,TO_REPT[e.rep]].filter(Boolean).join(' · ');
- return `<div class="torow ${e.done?'dn':''}"><button class="tock" data-tocheck="${e.id}" role="checkbox" aria-checked="${!!e.done}" aria-label="${esc(e.title)} ${e.done?'wieder öffnen':'abhaken'}"><span class="chk">${e.done?ic('check'):''}</span></button><button class="tobd" data-toedit="${e.id}"><span><b>${esc(e.title)}</b>${sub?`<small class="${late?'late':''}">${sub}</small>`:''}</span>${e.imp&&!e.done?'<em>Wichtig</em>':''}</button></div>`}
+ return `<div class="torow ${e.done?'dn':''}"><button class="tock" data-tocheck="${e.id}" role="checkbox" aria-checked="${!!e.done}" aria-label="${esc(e.title)} ${e.done?'wieder öffnen':'abhaken'}"><span class="chk">${e.done?ic('check'):''}</span></button><button class="tobd" ${home?'data-togo':`data-toedit="${e.id}"`}><span><b>${esc(e.title)}</b>${sub?`<small class="${late?'late':''}">${sub}</small>`:''}</span>${e.imp&&!e.done?'<em>Wichtig</em>':''}</button></div>`}
+/* Kachel: die 5 zuletzt eingetragenen offenen To-dos immer, dazu alles Fällige. Heute schon abgehakte Wiederholungen erst wieder ab morgen. */
 function todoTile(){
- const t=today(),open=toOpen(),due=open.filter(e=>e.date&&e.date<=t),dn=toDone().filter(e=>e.done===t),rest=open.length-due.length;
- if(!due.length)return `<div class="tile dpt apt apempty"><a href="#todos" class="lab" style="color:var(--mute);text-decoration:none">${ic('todo')}<span style="color:var(--ink)">To-dos</span></a><a href="#todos" style="flex:1;font-size:14px;color:var(--mute);text-decoration:none">· ${dn.length?'heute alles erledigt':rest?`heute nichts, ${rest} offen`:'nichts offen'}</a><button class="apadd" data-toadd aria-label="To-do eintragen">${ic('plus')}</button></div>`;
- const more=due.length-6;
- return `<div class="tile dpt"><div style="display:flex;justify-content:space-between;align-items:center"><div class="lab">${ic('todo')}To-dos</div><span class="note">${dn.length?`${dn.length} von ${due.length+dn.length} erledigt &nbsp;·&nbsp; `:''}<a href="#todos" style="color:inherit;text-decoration:none">Alle ›</a></span></div>
- <div>${due.slice(0,6).map(toRow).join('')}${dn.slice(0,3).map(toRow).join('')}</div>
+ const t=today(),open=toOpen(),dn=toDone().filter(e=>e.done===t),again=new Set(dn.map(e=>e.from).filter(Boolean));
+ const cand=open.filter(e=>!(again.has(e.id)&&e.date>t)),last=new Set([...cand].sort((a,b)=>(b.c||0)-(a.c||0)).slice(0,5));
+ const show=cand.filter(e=>last.has(e)||(e.date&&e.date<=t)),rest=open.length-show.length;
+ if(!show.length)return `<div class="tile dpt apt apempty"><a href="#todos" class="lab" style="color:var(--mute);text-decoration:none">${ic('todo')}<span style="color:var(--ink)">To-dos</span></a><a href="#todos" style="flex:1;font-size:14px;color:var(--mute);text-decoration:none">· ${dn.length?'heute alles erledigt':'nichts offen'}</a><button class="apadd" data-toadd aria-label="To-do eintragen">${ic('plus')}</button></div>`;
+ return `<div class="tile dpt" data-togo style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:center"><div class="lab">${ic('todo')}To-dos</div><span class="note">${open.length} offen &nbsp;·&nbsp; <a href="#todos" style="color:inherit;text-decoration:none">Alle ›</a></span></div>
+ <div>${show.map(e=>toRow(e,true)).join('')}${dn.slice(0,3).map(e=>toRow(e,true)).join('')}</div>
  <form id="toq" class="toin"><button type="button" class="topl" data-toadd aria-label="Mit Datum und Wiederholung eintragen">${ic('plus')}</button><input name="title" placeholder="Neues To-do …" aria-label="Neues To-do für heute" autocomplete="off" enterkeyhint="done"><button>Eintragen</button></form>
- ${more>0||rest?`<a href="#todos" class="note" style="text-decoration:none">+ ${[more>0?`${more} ${more===1?'weiteres':'weitere'} für heute`:'',rest?`${rest} ${more>0?'':rest===1?'weiteres ':'weitere '}ohne Eile`:''].filter(Boolean).join(', ')}</a>`:''}</div>`;
+ ${rest?`<a href="#todos" class="note" style="text-decoration:none">+ ${rest} ${rest===1?'weiteres':'weitere'} ansehen ›</a>`:''}</div>`;
 }
 function vTodos(){
  const t=today(),open=toOpen(),dn=toDone().filter(e=>e.done>=addDays(t,-30)),n=dn.filter(e=>e.done===t).length;
- const sec=(h,l)=>l.length?`<div class="card"><h2>${h}</h2>${l.map(toRow).join('')}</div>`:'';
+ const sec=(h,l)=>l.length?`<div class="card"><h2>${h}</h2>${l.map(e=>toRow(e)).join('')}</div>`:'';
  return demoBar()+`<div class="top"><div style="display:flex;align-items:center;gap:10px"><a href="#home" class="mnav" style="text-decoration:none;color:inherit"><button tabindex="-1" aria-label="Zurück">${ic('left')}</button></a><div><h1>To-dos</h1><p class="sub">${open.length?open.length+' offen':'Nichts offen'}</p></div></div><button class="btn" data-toadd style="min-height:44px;padding:0 16px">${ic('plus')}To-do</button></div>
  ${open.length?sec('Heute',open.filter(e=>e.date&&e.date<=t))+sec('Demnächst',open.filter(e=>e.date>t))+sec('Ohne Datum',open.filter(e=>!e.date)):`<div class="card"><p class="mute" style="margin:0">Alles erledigt. Tipp oben auf „To-do“, um etwas einzutragen.</p></div>`}
- ${dn.length?`<details class="card todn" ${toDnOpen?'open':''}><summary><h2>Erledigt</h2><span class="small mute">${n?n+' heute':'letzte 30 Tage'} ›</span></summary>${dn.slice(0,50).map(toRow).join('')}</details>`:''}`;
+ ${dn.length?`<details class="card todn" ${toDnOpen?'open':''}><summary><h2>Erledigt</h2><span class="small mute">${n?n+' heute':'letzte 30 Tage'} ›</span></summary>${dn.slice(0,50).map(e=>toRow(e)).join('')}</details>`:''}`;
 }
 let toDnOpen=false;
 document.addEventListener('toggle',e=>{if(e.target.matches?.('details.todn'))toDnOpen=e.target.open},true);
@@ -1672,7 +1674,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.45</p>`;
+ <p class="small mute">Tracking · Version 0.46</p>`;
 }
 
 function trashItems(){
@@ -1834,12 +1836,13 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-brange],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],[data-shw],[data-shs],[data-she],[data-shep],[data-shst],[data-shstar],[data-shedit],[data-all],[data-npin],[data-nmv],[data-apadd],[data-apedit],[data-cdadd],[data-cdedit],[data-cdgo],[data-cddone],[data-toadd],[data-toedit],[data-tocheck],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-brange],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],[data-shw],[data-shs],[data-she],[data-shep],[data-shst],[data-shstar],[data-shedit],[data-all],[data-npin],[data-nmv],[data-apadd],[data-apedit],[data-cdadd],[data-cdedit],[data-cdgo],[data-cddone],[data-toadd],[data-toedit],[data-tocheck],[data-togo],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if('apadd' in g.dataset)return sAppt();
  if(g.dataset.apedit)return sAppt(g.dataset.apedit);
  if('toadd' in g.dataset){const i=$('#toq input'),v=i?i.value.trim():'';if(i)i.value='';return sTodo(null,v)}
  if(g.dataset.toedit)return sTodo(g.dataset.toedit);
+ if('togo' in g.dataset){if(!e.target.closest('#toq,a'))location.hash='todos';return}
  if(g.dataset.tocheck)return toCheck(g.dataset.tocheck);
  if('cdadd' in g.dataset)return sCd();
  if(g.dataset.cdedit)return sCd(g.dataset.cdedit);
