@@ -423,6 +423,11 @@ function fin(ym){
  const bySrc=new Map([[S.settings.people[0]+' Gehalt',0],[S.settings.people[1]+' Gehalt',0]]);inc.forEach(e=>{const k=incLabel(e);bySrc.set(k,(bySrc.get(k)||0)+e.amount)});
  return {inc,exp,fx,income,fixed,spent,rest,rate:income?rest/income:null,byCat,bySrc};
 }
+// Restgeld gleichmäßig auf die übrigen Tage des Monats verteilt, heute zählt mit; abgerundet
+function perDay(rest,t){
+ const left=daysIn(ymOf(t))-t.slice(8)+1;
+ return rest>0?`<div class="note"><b>${eur0.format(Math.floor(rest/left))}</b> ${left>1?'pro Tag':'für heute'}</div>`:'';
+}
 function series(t){
  const by={};list(t).forEach(e=>{const o=by[e.date];if(!o||e.u>o.u)by[e.date]=e});
  const raw=Object.values(by).sort((a,b)=>a.date<b.date?-1:1).map(e=>({x:dayNo(e.date),y:e.value,date:e.date,id:e.id}));
@@ -489,7 +494,7 @@ function vHome(){
  return demoBar()+head(hello+', '+esc(S.settings.people[0]),`${WD[d.getDay()]==='So'?'Sonntag':fmtDay(t)==='Heute'?d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):''}`)+
  wrTile(true)+`<div class="grid tiles">
  <a class="tile" href="#finanzen" style="--c:var(--fin)"><div class="lab">${ic('wallet')}Rest im ${MON[+ym.slice(5)-1]}</div>
-  <div><div class="big">${eur0.format(F.rest)}</div><div class="note">von ${eur0.format(F.income)} Budget</div></div>
+  <div><div class="big">${eur0.format(F.rest)}</div><div class="note">von ${eur0.format(F.income)} Budget</div>${perDay(F.rest,t)}</div>
   <div><div class="bar"><i style="width:${(used*100).toFixed(0)}%"></i></div><div class="note" style="margin-top:6px">${F.rate!=null?'Sparrate '+pct(Math.max(0,F.rate)):'Noch keine Einnahmen'}</div></div></a>
  <a class="tile" href="#koerper" style="--c:${warn||warnB?'var(--bad)':'var(--body)'}"><div class="lab">${ic('scale')}Gewicht</div>
   <div><div class="big">${W.lastAvg?n1(W.lastAvg.y)+' kg':'–'}</div><div class="note">${warn?'⚠ über '+n0(S.settings.warn)+' kg · ':''}Bauch ${B.last?n1(B.last.y)+' cm':'–'}${warnB?' ⚠':''}</div></div>
@@ -1674,7 +1679,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.46</p>`;
+ <p class="small mute">Tracking · Version 0.47</p>`;
 }
 
 function trashItems(){
