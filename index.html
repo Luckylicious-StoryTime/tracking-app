@@ -530,8 +530,8 @@ function appts(){return list('appt').sort(apSort)}
 function apDays(){const s=new Set();list('appt').forEach(e=>s.add(e.date));return s}
 function apDuty(d){const k=duties()[d];if(!k)return '';return k==='X'?'da hast du frei':k==='U'?'im Urlaub':shOf(k).l}
 function apBox(d){const t=today(),hl=d===t,top=hl?'HEUTE':d===addDays(t,1)?'MORGEN':WD[parse(d).getDay()].toUpperCase();
- return `<div class="apbox ${hl?'hl':''}"><small>${top}</small>${parse(d).getDate()}</div>`}
-function apRow(e,showMon){const dt=apDuty(e.date),mo=showMon&&ymOf(e.date)!==ymOf(today())?` · ${parse(e.date).getDate()}. ${MON[parse(e.date).getMonth()]}`:'';
+ return `<div class="apbox ${hl?'hl':''}"><small>${top}</small>${parse(d).getDate()}<small>${MON[parse(d).getMonth()].slice(0,3).toUpperCase()}</small></div>`}
+function apRow(e,showMon){const dt=apDuty(e.date),mo='';
  return `<button class="aprow" data-apedit="${e.id}">${apBox(e.date)}<i style="background:${e.color||AP_COL[0]}"></i><span><b>${esc(e.title)}</b><span>${e.time?e.time+' Uhr':'ganztägig'}${mo}${dt?' · '+dt:''}</span></span></button>`}
 function apptTile(){
  const up=appts().filter(e=>e.date>=today());
@@ -1679,7 +1679,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.47</p>`;
+ <p class="small mute">Tracking · Version 0.48</p>`;
 }
 
 function trashItems(){
