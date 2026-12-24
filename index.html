@@ -240,6 +240,10 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
 .sv-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .sv-cv .sv-in{font:800 30px "Inter Tight",Inter,sans-serif;opacity:.9}
 .sv-bd{position:absolute;z-index:2;left:6px;bottom:6px;background:rgba(10,12,16,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:8px;white-space:nowrap}
+.sv-pv{position:absolute;z-index:2;right:6px;top:6px;min-width:20px;height:20px;padding:0 5px;border-radius:6px;color:#fff;font:800 11px/20px "Inter Tight",Inter,sans-serif;text-align:center;white-space:nowrap;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 1px 4px rgba(0,0,0,.3)}
+.sv-pv.in{position:static;display:inline-block;flex:none}
+.pv-chips button{display:inline-flex;align-items:center;gap:7px;padding:0 12px 0 10px}
+.pv-chips button.on{background:var(--ink);color:var(--bg)}
 .sv-pb{display:block;height:4px;background:var(--soft);border-radius:4px;overflow:hidden}.sv-pb i{display:block;height:100%;background:var(--tv);border-radius:4px}
 .sv-sec{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:700;margin:24px 2px 10px}.sv-sec span{font-size:13px;font-weight:500;color:var(--mute)}
 .sv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 11px}
@@ -1310,9 +1314,27 @@ const epCount=(x,s)=>(x.seasons||[])[s-1]||0;
 const shEpTxt=x=>{const n=epCount(x,x.s);return `Folge ${x.e}${n?' von '+n:''}`};
 const shProg=x=>{const n=epCount(x,x.s);return n?Math.min(1,(x.e-1)/n):0};
 const shLast=d=>{const f=fmtDay(d);return f==='Heute'||f==='Gestern'?f.toLowerCase():'am '+f.replace(/^\w+, /,'')};
+// Eigene Kürzel statt der geschützten Logos. show.prov = id aus PROV oder freier Name
+const PROV=[['netflix','Netflix','N','#c11119'],['prime','Prime Video','P','#0b74c4'],['disney','Disney+','D+','#1b2f7d'],['hbo','HBO Max','HBO','#5a2bc4'],['wow','WOW','WOW','#b0177a'],['apple','Apple TV','TV','#2b2d33'],['paramount','Paramount+','P+','#0a56d6'],['crunchyroll','Crunchyroll','CR','#c9560a'],['rtl','RTL+','RTL','#a3262f'],['joyn','Joyn','J','#3d3f9e'],['ard','ARD','ARD','#0c3f82'],['zdf','ZDF','ZDF','#b84a12']];
+const provOf=v=>{if(!v)return null;const p=PROV.find(q=>q[0]===v);return p?{id:p[0],name:p[1],k:p[2],c:p[3]}:{name:v,k:v.replace(/[^\p{L}\p{N}]/gu,'').slice(0,3).toUpperCase()||'?',c:'#59606e'}};
+const provTag=(v,cls='')=>{const p=provOf(v);return p?`<span class="sv-pv ${cls}" style="background:${p.c}" title="${esc(p.name)}" aria-label="Bei ${esc(p.name)}">${esc(p.k)}</span>`:''};
+// Auswahl für Formulare: Kürzel-Knöpfe plus freies Feld; ein zweiter Tipp wählt wieder ab
+function provField(box,val,on){
+ const known=v=>PROV.some(p=>p[0]===v);let free=!!val&&!known(val);
+ const draw=()=>{box.innerHTML=`<div class="chips pv-chips">${PROV.map(p=>`<button type="button" data-pv="${p[0]}" class="${val===p[0]?'on':''}">${provTag(p[0],'in')}${p[1]}</button>`).join('')}<button type="button" data-pv="" class="${free?'on':''}">Andere …</button></div>${free?`<input value="${esc(val)}" maxlength="24" placeholder="z. B. Blu-ray oder MagentaTV" autocomplete="off" aria-label="Anderer Anbieter" style="margin-top:8px">`:''}`;
+  box.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const v=b.dataset.pv;if(v){free=false;val=val===v?'':v}else{free=!free;val=''}on(val);draw();if(free)box.querySelector('input').focus()});
+  const i=box.querySelector('input');if(i)i.oninput=()=>{val=i.value.trim();on(val)}};
+ draw();
+}
+function sProv(id){
+ const x=S.entries[id];if(!x||x.del)return;let prov=x.prov||'';
+ sheet(sheetHead('Wo läuft die Serie?')+`<form id="frm" style="--c:var(--tv)"><div class="f" id="pvbox"></div><button class="btn full" style="min-height:52px">Speichern</button></form>`,sh=>{
+  provField(sh.querySelector('#pvbox'),prov,v=>prov=v);
+  sh.querySelector('#frm').onsubmit=ev=>{ev.preventDefault();put({...x,prov:prov||undefined});close();toast('Gespeichert')}});
+}
 function svCover(x,o={}){
  const bd=o.badge?`<span class="sv-bd">${o.badge}</span>`:'';
- return `<div class="sv-cv" style="${o.w?'width:'+o.w+'px;':''}${o.style||''}">${x.cover?`<img src="${esc(x.cover)}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="sv-in">${esc((x.title||'?').slice(0,1).toUpperCase())}</span>${bd}</div>`;
+ return `<div class="sv-cv" style="${o.w?'width:'+o.w+'px;':''}${o.style||''}">${x.cover?`<img src="${esc(x.cover)}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="sv-in">${esc((x.title||'?').slice(0,1).toUpperCase())}</span>${o.noProv?'':provTag(x.prov)}${bd}</div>`;
 }
 const svBack=x=>x.cover?`<img class="sv-bg" src="${esc(x.cover)}" alt="" onerror="this.remove()">`:'';
 function vShows(){
@@ -1325,7 +1347,7 @@ function vShows(){
   <div style="position:relative;display:flex;gap:14px;padding:16px"><a href="#serie-${top.id}" style="width:96px;flex:none">${svCover(top)}</a>
   <a href="#serie-${top.id}" style="flex:1;min-width:0;display:flex;flex-direction:column;color:#fff;text-decoration:none"><span style="font-size:12px;font-weight:600;opacity:.85;text-transform:uppercase;letter-spacing:.8px">Weiter schauen</span>
   <b style="font:800 21px/1.2 'Inter Tight',Inter,sans-serif;margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(top.title)}</b>
-  <span style="font-size:14px;opacity:.92;margin-top:2px">Staffel ${top.s} · ${shEpTxt(top)}</span>
+  <span style="font-size:14px;opacity:.92;margin-top:2px">Staffel ${top.s} · ${shEpTxt(top)}${top.prov?' · '+esc(provOf(top.prov).name):''}</span>
   ${epCount(top,top.s)?`<span class="sv-pb" style="background:rgba(255,255,255,.28);margin-top:10px"><i style="width:${shProg(top)*100}%;background:#fff"></i></span>`:''}
   ${top.last?`<span style="font-size:12px;opacity:.8;margin-top:5px">Zuletzt ${shLast(top.last)}</span>`:''}</a></div>
   <div style="position:relative;padding:0 16px 16px"><button class="btn full" style="background:#fff;color:#0b2440;font-size:16px;min-height:50px" data-shw="${top.id}">${ic('check')}Folge ${top.e} gesehen</button></div></div>`:'';
@@ -1348,8 +1370,9 @@ function vShow(){
  const total=list('ep').filter(e=>e.show===x.id).length;
  return `<div class="sv-detail" style="--c:var(--tv)"><div class="sv-top">${svBack(x)}<div class="sv-fade"></div>
   <a href="#serien" class="sv-round" style="left:0" aria-label="Zurück zu Serien">${ic('left')}</a><button class="sv-round" style="right:0" data-shedit="${x.id}" aria-label="Serie bearbeiten">${ic('pen')}</button>
-  ${svCover(x,{w:150,style:'margin:0 auto;box-shadow:0 14px 34px rgba(0,0,0,.35);position:relative'})}</div>
- <div style="text-align:center;margin:12px 0 16px"><h1 style="font-size:28px">${esc(x.title)}</h1>${meta?`<p class="sub">${esc(meta)}</p>`:''}</div>
+  ${svCover(x,{w:150,noProv:true,style:'margin:0 auto;box-shadow:0 14px 34px rgba(0,0,0,.35);position:relative'})}</div>
+ <div style="text-align:center;margin:12px 0 16px"><h1 style="font-size:28px">${esc(x.title)}</h1>${meta?`<p class="sub">${esc(meta)}</p>`:''}
+  <button data-shprov="${x.id}" style="display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:10px;padding:0 14px;border-radius:99px;background:var(--soft);font-size:14px;font-weight:600">${x.prov?`${provTag(x.prov,'in')}${provOf(x.prov).id?'Läuft bei ':''}${esc(provOf(x.prov).name)}`:'Wo läuft die Serie?'}</button></div>
  <div class="card">
   <div style="display:flex;gap:10px">${step('Staffel',x.s,'shs')}${step('Folge',x.e,'she')}</div>
   ${n?`<div class="sv-lbl" style="margin-top:16px;display:flex;justify-content:space-between"><span>Staffel ${x.s} · ${n} Folgen</span><span style="color:var(--tv);font-weight:600">${watched} gesehen</span></div>
@@ -1411,7 +1434,7 @@ async function tvmInfo(id){
  return {seasons:eps?Array.from(m,v=>v||0):null,posters};
 }
 function sShow(id){
- const x=id?S.entries[id]:null;let cover=x?.cover||'',pick={tvm:x?.tvm,genre:x?.genre,anime:x?.anime,lang:x?.lang},s=1,e=1;
+ const x=id?S.entries[id]:null;let cover=x?.cover||'',pick={tvm:x?.tvm,genre:x?.genre,anime:x?.anime,lang:x?.lang},prov=x?.prov||'',s=1,e=1;
  sheet(sheetHead(x?'Serie bearbeiten':'Serie hinzufügen')+`<form id="frm" style="--c:var(--tv)">
  <div class="f"><span>${x?'Neu suchen (Cover, Staffeln)':'Suchen'}</span><div style="display:flex;gap:8px"><input id="shq" value="${esc(x?.title||'')}" placeholder="Name der Serie" ${x?'':'autofocus'} autocomplete="off" enterkeyhint="search" style="flex:1;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);font-size:16px"><button type="button" class="btn" id="shqb" style="padding:0 16px">Suchen</button></div>
   <div id="shres" style="margin-top:8px"></div></div>
@@ -1422,13 +1445,14 @@ function sShow(id){
   <button type="button" class="btn ghost" id="cpaste" style="min-height:42px">Kopiertes Bild einfügen</button>
   <button type="button" class="btn ghost" id="cdel" style="min-height:36px;color:var(--bad);font-size:14px" ${cover?'':'hidden'}>Cover entfernen</button></div></div>
   <div id="calt" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px"></div></div>
+ <div class="f"><span>Wo läuft die Serie? (optional)</span><div id="pvbox"></div></div>
  <label class="f"><span>Folgen pro Staffel</span><input name="seasons" value="${esc((x?.seasons||[]).join(', '))}" placeholder="z. B. 8, 10, 10" autocomplete="off" inputmode="text"></label>
  <p class="small mute" style="margin:-8px 2px 14px">Füllt sich beim Suchen von selbst. Leer lassen, wenn du es nicht weißt.</p>
  ${x?'':`<div class="f"><span>Wo bist du gerade?</span><div style="display:flex;gap:10px"><div style="flex:1"><div class="sv-step"><button type="button" data-ns="-1" aria-label="Staffel zurück">${ic('minus')}</button><b id="nsv" style="font-size:19px">Staffel 1</b><button type="button" data-ns="1" aria-label="Staffel weiter">${ic('plus')}</button></div></div></div>
   <div class="sv-step" style="margin-top:8px"><button type="button" data-ne="-1" aria-label="Folge zurück">${ic('minus')}</button><b id="nev" style="font-size:19px">Folge 1</b><button type="button" data-ne="1" aria-label="Folge weiter">${ic('plus')}</button></div>
   <p class="small mute" style="margin:8px 2px 0">Gemeint ist die Folge, die du als Nächstes schaust. Noch nicht angefangen? Dann einfach Staffel 1, Folge 1.</p></div>`}
  <button class="btn full" style="min-height:52px">${x?'Speichern':'Hinzufügen'}</button>${editBtns(id)}</form>`,sh=>{
-  const $$=q=>sh.querySelector(q),seasonsIn=$$('[name=seasons]');
+  const $$=q=>sh.querySelector(q),seasonsIn=$$('[name=seasons]');provField($$('#pvbox'),prov,v=>prov=v);
   const setCover=u=>{cover=u;$$('#cv').innerHTML=u?`<img src="${esc(u)}" style="width:100%;height:100%;object-fit:cover">`:'kein';$$('#cdel').hidden=!u};
   const alts=urls=>{const box=$$('#calt');box.innerHTML=urls.length>1?urls.slice(0,10).map(u=>`<img src="${esc(u)}" data-alt="${esc(u)}" style="width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:5px;cursor:pointer;background:var(--soft);${u===cover?'outline:2px solid var(--tv);outline-offset:1px':''}">`).join('')+'<span class="small mute" style="grid-column:1/-1">Anderes Cover? Tipp auf eins davon.</span>':'';
    box.querySelectorAll('[data-alt]').forEach(i=>{i.onerror=()=>i.remove();i.onclick=()=>{setCover(i.dataset.alt);alts(urls)}})};
@@ -1449,8 +1473,8 @@ function sShow(id){
   $$('#cphoto').onchange=ev=>{const f=ev.target.files[0];if(f)shrink(f,setCover)};
   $$('#frm').onsubmit=ev=>{ev.preventDefault();const title=$$('[name=title]').value.trim();if(!title)return;
    const seasons=(seasonsIn.value.match(/\d+/g)||[]).map(Number);
-   if(x){put({...x,title,cover:cover||undefined,seasons,tvm:pick.tvm,genre:pick.genre||undefined,anime:pick.anime||undefined,lang:pick.lang||undefined});close();return toast('Gespeichert')}
-   const n={t:'show',title,cover:cover||undefined,seasons,s,e,status:'watching',start:today(),tvm:pick.tvm,genre:pick.genre||undefined,anime:pick.anime||undefined,lang:pick.lang||undefined};
+   if(x){put({...x,title,cover:cover||undefined,prov:prov||undefined,seasons,tvm:pick.tvm,genre:pick.genre||undefined,anime:pick.anime||undefined,lang:pick.lang||undefined});close();return toast('Gespeichert')}
+   const n={t:'show',title,cover:cover||undefined,prov:prov||undefined,seasons,s,e,status:'watching',start:today(),tvm:pick.tvm,genre:pick.genre||undefined,anime:pick.anime||undefined,lang:pick.lang||undefined};
    put(n);close();location.hash='serie-'+n.id;toast(`${title} hinzugefügt`)}});
 }
 /* ---------- Leiste unten (iPhone) ---------- */
@@ -1682,7 +1706,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.49</p>`;
+ <p class="small mute">Tracking · Version 0.50</p>`;
 }
 
 function trashItems(){
@@ -1844,7 +1868,7 @@ function act(a){
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-brange],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],[data-shw],[data-shs],[data-she],[data-shep],[data-shst],[data-shstar],[data-shedit],[data-all],[data-npin],[data-nmv],[data-apadd],[data-apedit],[data-cdadd],[data-cdedit],[data-cdgo],[data-cddone],[data-toadd],[data-toedit],[data-tocheck],[data-togo],#saveSet,#exp,#dl');if(!g)return;
+ const g=e.target.closest('[data-act],[data-del],[data-m],[data-tog],[data-fs],[data-fx],[data-close],[data-confirm],[data-cat],[data-book],[data-by],[data-redeem],[data-rw],[data-badge],[data-brange],[data-mod],[data-toabo],[data-restore],[data-edit],[data-delsheet],[data-goal],[data-gadd],[data-wk],[data-dp],[data-dsel],[data-dpm],[data-tq],[data-td],[data-tc],[data-tedit],[data-tpl],[data-shw],[data-shs],[data-she],[data-shep],[data-shst],[data-shstar],[data-shedit],[data-shprov],[data-all],[data-npin],[data-nmv],[data-apadd],[data-apedit],[data-cdadd],[data-cdedit],[data-cdgo],[data-cddone],[data-toadd],[data-toedit],[data-tocheck],[data-togo],#saveSet,#exp,#dl');if(!g)return;
  if(g.dataset.act)return act(g.dataset.act);
  if('apadd' in g.dataset)return sAppt();
  if(g.dataset.apedit)return sAppt(g.dataset.apedit);
@@ -1888,6 +1912,7 @@ document.addEventListener('click',e=>{
  if(g.dataset.shep)return shMove(shId,x=>{x.e=+g.dataset.shep});
  if(g.dataset.shst){const x=S.entries[shId];if(!x)return;x.status=g.dataset.shst;if(x.status==='done'){x.date=today();x.e=epCount(x,x.s)||x.e}put(x);return x.status==='done'&&toast('🎉 Fertig geschaut!')}
  if(g.dataset.shstar){const x=S.entries[shId];if(!x)return;x.stars=x.stars===+g.dataset.shstar?0:+g.dataset.shstar;return put(x)}
+ if(g.dataset.shprov)return sProv(g.dataset.shprov);
  if(g.dataset.shedit)return sShow(g.dataset.shedit);
  if(g.dataset.goal)return sGoal(g.dataset.goal);
  if(g.dataset.gadd)return sGoalAdd(g.dataset.gadd);
