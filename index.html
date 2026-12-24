@@ -1315,7 +1315,7 @@ const shEpTxt=x=>{const n=epCount(x,x.s);return `Folge ${x.e}${n?' von '+n:''}`}
 const shProg=x=>{const n=epCount(x,x.s);return n?Math.min(1,(x.e-1)/n):0};
 const shLast=d=>{const f=fmtDay(d);return f==='Heute'||f==='Gestern'?f.toLowerCase():'am '+f.replace(/^\w+, /,'')};
 // Eigene Kürzel statt der geschützten Logos. show.prov = id aus PROV oder freier Name
-const PROV=[['netflix','Netflix','N','#c11119'],['prime','Prime Video','P','#0b74c4'],['disney','Disney+','D+','#1b2f7d'],['hbo','HBO Max','HBO','#5a2bc4'],['wow','WOW','WOW','#b0177a'],['apple','Apple TV','TV','#2b2d33'],['paramount','Paramount+','P+','#0a56d6'],['crunchyroll','Crunchyroll','CR','#c9560a'],['rtl','RTL+','RTL','#a3262f'],['joyn','Joyn','J','#3d3f9e'],['ard','ARD','ARD','#0c3f82'],['zdf','ZDF','ZDF','#b84a12']];
+const PROV=[['netflix','Netflix','N','#c11119'],['prime','Prime Video','P','#0b74c4'],['disney','Disney+','D+','#1b2f7d'],['hbo','HBO Max','HBO','#5a2bc4'],['wow','WOW','WOW','#b0177a'],['apple','Apple TV','TV','#2b2d33'],['paramount','Paramount+','P+','#0a56d6'],['crunchyroll','Crunchyroll','CR','#c9560a'],['rtl','RTL+','RTL','#a3262f'],['joyn','Joyn','J','#3d3f9e'],['ard','ARD','ARD','#0c3f82'],['zdf','ZDF','ZDF','#b84a12'],['serienstream','SerienStream','SER','#0f7a5a'],['aniworld','AniWorld','ANI','#c2256b']];
 const provOf=v=>{if(!v)return null;const p=PROV.find(q=>q[0]===v);return p?{id:p[0],name:p[1],k:p[2],c:p[3]}:{name:v,k:v.replace(/[^\p{L}\p{N}]/gu,'').slice(0,3).toUpperCase()||'?',c:'#59606e'}};
 const provTag=(v,cls='')=>{const p=provOf(v);return p?`<span class="sv-pv ${cls}" style="background:${p.c}" title="${esc(p.name)}" aria-label="Bei ${esc(p.name)}">${esc(p.k)}</span>`:''};
 // Auswahl für Formulare: Kürzel-Knöpfe plus freies Feld; ein zweiter Tipp wählt wieder ab
@@ -1706,7 +1706,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.50</p>`;
+ <p class="small mute">Tracking · Version 0.51</p>`;
 }
 
 function trashItems(){
