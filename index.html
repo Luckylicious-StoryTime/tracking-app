@@ -484,7 +484,9 @@ function donut(parts){
 let bodyRange=0,studyYM=ymOf(today()),expCat=null,bookYear=+today().slice(0,4),view='home',finYM=ymOf(today()),readYM=ymOf(today()),gymYM=ymOf(today()),finShow='list';
 const demoBar=()=>S.demo?`<div class="demo"><span>Das sind Beispieldaten zum Ausprobieren.</span><a href="#einstellungen">Löschen</a></div>`:'';
 function head(title,sub,right=''){return `<div class="top"><div><h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${right}</div>`}
-function mnav(which,ym){return `<div class="mnav"><button data-m="${which}" data-d="-1" aria-label="Vormonat">${ic('left')}</button><button data-m="${which}" data-d="1" aria-label="Nächster Monat" ${ym>=ymOf(today())?'disabled style="opacity:.35"':''}>${ic('right')}</button></div>`}
+// Finanzen lassen sich bis zu 12 Monate im Voraus ansehen (vordatierte Einnahmen, Fixkosten schon abgezogen)
+const finMax=()=>addMonths(ymOf(today()),12),finAhead=()=>finYM>ymOf(today()),finPast=()=>finAhead()?ymOf(today()):finYM;
+function mnav(which,ym){return `<div class="mnav"><button data-m="${which}" data-d="-1" aria-label="Vormonat">${ic('left')}</button><button data-m="${which}" data-d="1" aria-label="Nächster Monat" ${ym>=(which==='fin'?finMax():ymOf(today()))?'disabled style="opacity:.35"':''}>${ic('right')}</button></div>`}
 
 function vHome(){
  wrWeek=null;
@@ -977,8 +979,8 @@ function vFin(){
  const ym=finYM,F=fin(ym);
  const used=F.income?Math.min(1,(F.fixed+F.spent)/F.income):0;
  return demoBar()+head('Finanzen',monthName(ym),mnav('fin',ym))+
- `<div class="narrow"><div class="hero" style="--c:var(--fin)"><div class="small" style="opacity:.9;font-weight:600">Noch verfügbar</div><div class="big">${eur.format(F.rest)}</div>
-  <div class="bar"><i style="width:${(used*100).toFixed(0)}%"></i></div><div class="small" style="opacity:.9">${pct(used)} des Budgets verbraucht</div></div>
+ `<div class="narrow"><div class="hero" style="--c:var(--fin)"><div class="small" style="opacity:.9;font-weight:600">${finAhead()?'Verfügbar im '+monthName(ym):'Noch verfügbar'}</div><div class="big">${eur.format(F.rest)}</div>
+  <div class="bar"><i style="width:${(used*100).toFixed(0)}%"></i></div><div class="small" style="opacity:.9">${finAhead()?(F.income?`${eur0.format(F.income)} Einnahmen, ${eur0.format(F.fixed)} Fixkosten schon abgezogen`:`Noch keine Einnahme eingetragen, ${eur0.format(F.fixed)} Fixkosten schon abgezogen`):pct(used)+' des Budgets verbraucht'}</div></div>
  <div class="kv4">
   ${tile('einnahmen','',eur0.format(F.income),'Einnahmen')}
   ${tile('fixkosten','r',eur0.format(F.fixed),'Fixkosten')}
@@ -1046,9 +1048,9 @@ function vAus(){
  <div>${expCat?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><div><b>${esc(cat(expCat).name)}</b> <span class="mute">· ${shown.length} Ausgaben · ${eur.format(sum(shown))}</span></div><button class="btn ghost" data-cat="" style="min-height:38px;padding:0 12px;font-size:14px;white-space:nowrap;flex:none">Alle zeigen</button></div>`:'<p class="small mute" style="margin:0 0 10px">Tipp auf eine Kategorie, um nur ihre Ausgaben zu sehen.</p>'}${entryRows(shown)}</div></div>`;
 }
 function vFix(){return subHead('Fixkosten',true)+fixedView(fin(finYM))}
-function vRate(){return subHead('Sparrate',false)+rateView(finYM)}
+function vRate(){return subHead('Sparrate',false)+rateView(finPast())}
 function vCmp(){
- const ym=finYM,rows=[0,-1,-2,-3,-4,-5].map(n=>{const m=addMonths(ym,n);return {m,f:fin(m)}}).filter((x,i)=>!i||x.f.income||x.f.spent||x.f.fixed);
+ const ym=finPast(),rows=[0,-1,-2,-3,-4,-5].map(n=>{const m=addMonths(ym,n);return {m,f:fin(m)}}).filter((x,i)=>!i||x.f.income||x.f.spent||x.f.fixed);
  const yr=ym.slice(0,4),ys=[];for(let m=yr+'-01';m<=ym;m=addMonths(m,1)){const f=fin(m);if(f.income||f.spent||f.fixed)ys.push(f)}
  const tot=ys.reduce((a,f)=>a+f.rest,0),inc=ys.reduce((a,f)=>a+f.income,0);
  return subHead('Vormonate',false)+`<div class="hero" style="--c:var(--fin);margin-bottom:14px"><div class="small" style="opacity:.9;font-weight:600">Sparpotenzial ${yr} bisher</div><div class="big">${eur0.format(tot)}</div><div class="small" style="opacity:.9;margin-top:6px">${ys.length} ${ys.length===1?'Monat':'Monate'} zusammen${inc?' · Ø Sparrate '+pct(Math.max(0,tot/inc)):''}${ym===ymOf(today())?' · inkl. laufender Monat':''}</div></div><div class="list">${rows.map(({m,f})=>`<div class="li"><div class="d"><b>${monthName(m)}</b><span>Budget ${eur0.format(f.income)} · Fixkosten ${eur0.format(f.fixed)} · Ausgaben ${eur0.format(f.spent)}</span></div><div class="a ${f.rest>=0?'plus':''}">${eur0.format(f.rest)}</div></div>`).join('')}</div><p class="small mute">Rechts steht, was am Monatsende übrig war.</p>`;
@@ -1719,7 +1721,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.52</p>`;
+ <p class="small mute">Tracking · Version 0.53</p>`;
 }
 
 function trashItems(){
@@ -1753,7 +1755,7 @@ function close(){$('#scrim').classList.remove('open')}
 const sheetHead=t=>`<h2>${t}<button class="x" data-close aria-label="Schließen" style="width:40px;height:40px;display:grid;place-items:center">${ic('x')}</button></h2>`;
 const fmtAmt=v=>v==null?'':new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(v);
 const editBtns=id=>id?`<button type="button" class="btn ghost full" data-delsheet="${id}" style="color:var(--bad);margin-top:10px">${ic('trash')}Löschen</button>`:'';
-const dateField=v=>`<label class="f"><span>Datum</span><input type="date" name="date" value="${v||today()}" max="${today()}"></label>`;
+const dateField=(v,max=today())=>`<label class="f"><span>Datum</span><input type="date" name="date" value="${v||today()}" max="${max}"></label>`;
 
 function recentCats(){const seen=[];list('expense').sort((a,b)=>b.u-a.u).forEach(e=>{if(!seen.includes(e.cat))seen.push(e.cat)});return [...seen,...CATS.map(c=>c.id).filter(c=>!seen.includes(c))]}
 function sExpense(id,pre){
@@ -1778,14 +1780,16 @@ function sIncome(id){
  <label class="f"><span>Betrag in Euro</span><input class="amount" name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off" value="${fmtAmt(old?.amount)}" ${old?'':'autofocus'} required></label>
  <div class="f"><span>Art</span><div class="chips" id="pp">${opts.map(o=>`<button type="button" data-k="${esc(o.k)}" class="${o.k===sel?'on':''}">${esc(o.l)}</button>`).join('')}</div></div>
  <label class="f" id="nm" hidden><span>Bezeichnung</span><input name="note" placeholder="z. B. Kindergeld, Zinsen, Steuererstattung" autocomplete="off"></label>
- ${dateField(old?.date)}<p class="small mute" style="margin-top:-4px">Jede Einnahme erhöht sofort das Budget des Monats.</p><button class="btn full" style="--c:var(--gym)">Speichern</button>${editBtns(id)}</form>`,s=>{
+ ${dateField(old?.date||(finAhead()&&['finanzen','einnahmen'].includes(view)?finYM+'-01':''),finMax()+'-'+daysIn(finMax()))}<p class="small mute" id="incHint" style="margin-top:-4px"></p><button class="btn full" style="--c:var(--gym)">Speichern</button>${editBtns(id)}</form>`,s=>{
+  const dt=s.querySelector('[name=date]'),hint=()=>{const m=ymOf(dt.value||today());s.querySelector('#incHint').innerHTML=m>ymOf(today())?`Zählt erst für <b>${monthName(m)}</b>, der laufende Monat bleibt unverändert.`:'Zählt zum Budget des Monats, in dem das Datum liegt. Auch ein Datum in der Zukunft geht.'};
+  dt.oninput=dt.onchange=hint;hint();
   s.querySelector('#pp').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;sel=b.dataset.k;s.querySelectorAll('#pp button').forEach(x=>x.classList.toggle('on',x===b));
    const nm=s.querySelector('#nm');nm.hidden=sel!=='new';if(sel==='new')nm.querySelector('input').focus()};
   s.querySelector('#frm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=toNum(f.get('amount'));if(!(a>0))return bad(e.target.amount);
    let en;
    if(sel==='p0'||sel==='p1')en={src:'salary',person:+sel[1],note:'Gehalt'};
    else{const n=sel==='new'?f.get('note').trim():sel.slice(2);if(!n)return bad(e.target.note);en={src:'other',note:n}}
-   put({...(old||{}),person:undefined,t:'income',amount:a,date:f.get('date')||today(),...en});close();toast(`+${eur.format(a)} ${en.src==='other'?en.note:'Gehalt'}`)}});
+   const d=f.get('date')||today();put({...(old||{}),person:undefined,t:'income',amount:a,date:d,...en});close();toast(`+${eur.format(a)} ${en.src==='other'?en.note:'Gehalt'}${ymOf(d)>ymOf(today())?' für '+monthName(ymOf(d)):''}`)}});
 }
 function sBody(){
  const W=series('weight').last,B=series('waist').last;
@@ -1895,7 +1899,7 @@ document.addEventListener('click',e=>{
  if(g.dataset.cddone){const x=S.entries[g.dataset.cddone];if(x){x.done=today();x.u=Date.now();save();render();toast(`„${x.title}“ abgehakt`,'Rückgängig',()=>{x.done='';x.u=Date.now();save();render()})}return}
  if(g.dataset.del){const x=S.entries[g.dataset.del];return remove(g.dataset.del,x&&x.amount?`${eur.format(x.amount)} gelöscht`:'Gelöscht')}
  if(g.dataset.m){const d=+g.dataset.d,m=g.dataset.m,cap=ymOf(today());
-  if(m==='fin')finYM=addMonths(finYM,d)>cap?cap:addMonths(finYM,d);if(m==='read')readYM=addMonths(readYM,d)>cap?cap:addMonths(readYM,d);if(m==='study')studyYM=addMonths(studyYM,d)>cap?cap:addMonths(studyYM,d);if(m==='tr')trYM=addMonths(trYM,d)>cap?cap:addMonths(trYM,d);if(m==='gym')gymYM=addMonths(gymYM,d)>cap?cap:addMonths(gymYM,d);return render()}
+  if(m==='fin'){const n=addMonths(finYM,d),mx=finMax();finYM=n>mx?mx:n}if(m==='read')readYM=addMonths(readYM,d)>cap?cap:addMonths(readYM,d);if(m==='study')studyYM=addMonths(studyYM,d)>cap?cap:addMonths(studyYM,d);if(m==='tr')trYM=addMonths(trYM,d)>cap?cap:addMonths(trYM,d);if(m==='gym')gymYM=addMonths(gymYM,d)>cap?cap:addMonths(gymYM,d);return render()}
  if(g.dataset.tog)return toggleDay(g.dataset.tog,g.dataset.day);
  if(g.dataset.fs){finShow=g.dataset.fs;return render()}
  if(g.dataset.fx)return sFixed(g.dataset.fx);
