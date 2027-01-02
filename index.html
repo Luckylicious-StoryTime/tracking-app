@@ -55,6 +55,7 @@ nav .brand{display:none}
 .syl{display:flex;align-items:center;gap:8px;min-height:44px;margin:-20px 0 6px;font-size:13px;color:var(--mute);text-align:left}
 .syl i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .syl.ok i{background:var(--gym)}.syl.bad i{background:var(--warn)}
+.dsatz{margin:-10px 0 20px;font-size:15px;line-height:1.35;font-weight:500;text-wrap:pretty}
 .mute{color:var(--mute)}
 .small{font-size:13px}
 .card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:14px}
@@ -534,14 +535,28 @@ function wxName(w=wxGet(),now=new Date()){
  const boden=snow?'schnee':m<2||m===11?'winter':m<5?'fruehling':m<8?'sommer':'herbst';
  return `${boden}-${fl?'flocken':re?'regen':w&&(c>=3||w.cov>=70)?'wolken':'klar'}-${zeit}`}
 const wxOn=()=>!S.settings.wxOff;
-function wxBand(){if(!wxOn())return '';wxLoad();return `<div class="wxb" id="wxb" aria-hidden="true" style="background-image:url(wetter/${wxName()}.webp)"></div>`}
-function wxShow(){const b=$('#wxb');if(b)b.style.backgroundImage=`url(wetter/${wxName()}.webp)`}
+// In der Hütte brennt Licht, sobald heute gelesen, gelernt oder trainiert wurde; ohne Licht gibt es jedes Bild als "-aus"
+function wxLit(){const t=today();return dates('read').has(t)||dates('training').has(t)||(studyMin()[t]||0)>0}
+const wxSrc=()=>`wetter/${wxName()}${wxLit()?'':'-aus'}.webp`;
+function wxBand(){if(!wxOn())return '';wxLoad();return `<div class="wxb" id="wxb" aria-hidden="true" style="background-image:url(${wxSrc()})"></div>`}
+function wxShow(){const b=$('#wxb');if(b)b.style.backgroundImage=`url(${wxSrc()})`}
+/* Ein Satz für den Tag: Dienst, Geld für heute, was noch fehlt. Training zählt erst, wenn es für das Wochenziel knapp wird */
+function daySentence(){
+ const t=today(),k=duties()[t],F=fin(ymOf(t)),p=[],miss=[];
+ if(k)p.push(k==='X'?'frei':shOf(k).l);
+ if(F.income)p.push(F.rest>0?`${eur0.format(Math.floor(F.rest/(daysIn(ymOf(t))-t.slice(8)+1)))} übrig`:'kein Budget mehr');
+ const need=S.settings.goal-weekCount(monday(t)),left=7-(parse(t).getDay()+6)%7;
+ if(!dates('read').has(t))miss.push('Lesen');
+ if((studyMin()[t]||0)<30)miss.push('Studium');
+ if(need>0&&need>=left&&!dates('training').has(t))miss.push('Training');
+ p.push(miss.length?`${miss.length>1?miss.slice(0,-1).join(', ')+' und ':''}${miss[miss.length-1]} ${miss.length>1?'fehlen':'fehlt'} noch`:'alles geschafft');
+ return `Heute ${p.join(', ')}.`}
 async function wxLoad(){
  const w=wxGet();if(WX.busy||w&&Date.now()-w.at<18e5)return;WX.busy=true;
  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}&current=weather_code,cloud_cover,snow_depth&timezone=Europe%2FBerlin`,{credentials:'omit',referrerPolicy:'no-referrer'});
   if(r.ok){const j=(await r.json()).current;if(j&&Number.isFinite(j.weather_code)){localStorage.setItem(WX.key,JSON.stringify({at:Date.now(),c:j.weather_code,cov:j.cloud_cover||0,sd:j.snow_depth||0}));wxShow()}}
  }catch{}finally{setTimeout(()=>{WX.busy=false},6e4)}}
-setInterval(()=>{if(!document.hidden&&$('#wxb')){wxLoad();wxShow()}},3e5);
+setInterval(()=>{if(document.hidden)return;if($('#wxb')){wxLoad();wxShow()}const d=$('#dsatz');if(d)d.textContent=daySentence()},3e5);
 function wxCard(){const on=wxOn();return `<div class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b>Wetterbild auf der Startseite</b><div class="small mute">Zeigt das Wetter in Dresden. Wetterdaten: Open-Meteo.com</div></div><button class="tgl ${on?'on':''}" data-act="wx" role="switch" aria-checked="${on}" aria-label="Wetterbild auf der Startseite"></button></div>`}
 function vHome(){
  wrWeek=null;
@@ -561,7 +576,7 @@ function vHome(){
   {c:'var(--read)',i:'book',b:'15 Minuten lesen',s:readT?`Heute ${readMin()[t]||15} Min · Tipp zum Ändern`:`${readM} Tage im ${MON[d.getMonth()]}`,done:readT,act:'read'},
   {c:'var(--study)',i:'cap',b:'30 Minuten Studium',s:stT?`Heute ${stT} Min · Tipp zum Ändern`:`${stM} Lerntage im ${MON[d.getMonth()]}`,done:stT>=30,act:'study'}
  ].filter(Boolean);
- return demoBar()+wxBand()+head(hello+', '+esc(S.settings.people[0]),`${WD[d.getDay()]==='So'?'Sonntag':fmtDay(t)==='Heute'?d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):''}`)+syncLine()+
+ return demoBar()+wxBand()+head(hello+', '+esc(S.settings.people[0]),`${WD[d.getDay()]==='So'?'Sonntag':fmtDay(t)==='Heute'?d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):''}`)+`<p class="dsatz" id="dsatz">${daySentence()}</p>`+syncLine()+
  wrTile(true)+`<div class="grid tiles">
  <a class="tile" href="#finanzen" style="--c:var(--fin)"><div class="lab">${ic('wallet')}Rest im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${eur0.format(F.rest)}</div><div class="note">von ${eur0.format(F.income)} Budget</div>${perDay(F.rest,t)}</div>
@@ -1782,7 +1797,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.57</p>`;
+ <p class="small mute">Tracking · Version 0.58</p>`;
 }
 
 function trashItems(){
