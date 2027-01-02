@@ -47,6 +47,9 @@ nav .brand{display:none}
  nav a.on{background:var(--soft)}
  main{padding:calc(var(--sat) + 32px) 32px 48px}
 }
+.wxb{height:150px;margin:calc(-20px - var(--sat)) -16px -14px;background:var(--soft) 50% 50%/cover no-repeat;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.demo+.wxb{margin-top:0}
+@media(min-width:820px){.wxb{height:200px;margin:0 0 22px;border-radius:var(--r);-webkit-mask-image:none;mask-image:none}}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
 .sub{color:var(--mute);font-size:15px;margin:4px 0 0}
 .syl{display:flex;align-items:center;gap:8px;min-height:44px;margin:-20px 0 6px;font-size:13px;color:var(--mute);text-align:left}
@@ -521,6 +524,25 @@ function head(title,sub,right=''){return `<div class="top"><div><h1>${title}</h1
 const finMax=()=>addMonths(ymOf(today()),12),finAhead=()=>finYM>ymOf(today()),finPast=()=>finAhead()?ymOf(today()):finYM;
 function mnav(which,ym){return `<div class="mnav"><button data-m="${which}" data-d="-1" aria-label="Vormonat">${ic('left')}</button><button data-m="${which}" data-d="1" aria-label="Nächster Monat" ${ym>=(which==='fin'?finMax():ymOf(today()))?'disabled style="opacity:.35"':''}>${ic('right')}</button></div>`}
 
+/* Wetterbild oben auf der Startseite: fertige Bilder in wetter/, Wetter von Open-Meteo, nur lokal gemerkt */
+const WX={lat:51.05,lon:13.74,key:'tracking-wetter',busy:false};
+const wxGet=()=>{try{const w=JSON.parse(localStorage.getItem(WX.key));return w&&Date.now()-w.at<108e5?w:null}catch{return null}};
+function wxSun(t=Date.now()){const r=Math.PI/180,d=t/864e5-10957.5,g=(357.529+.98560028*d)*r,L=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=23.439*r,ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dc=Math.asin(Math.sin(e)*Math.sin(L)),h=((18.697374558+24.06570982441908*d)*15+WX.lon)*r-ra;return Math.asin(Math.sin(WX.lat*r)*Math.sin(dc)+Math.cos(WX.lat*r)*Math.cos(dc)*Math.cos(h))/r}
+function wxName(w=wxGet(),now=new Date()){
+ const sun=wxSun(+now),zeit=sun>5?'tag':sun>-6?'rand':'nacht',m=now.getMonth(),c=w?w.c:0;
+ const fl=w&&(c>=71&&c<=77||c===85||c===86),re=w&&!fl&&c>=51,snow=w&&(w.sd>=.01||fl);
+ const boden=snow?'schnee':m<2||m===11?'winter':m<5?'fruehling':m<8?'sommer':'herbst';
+ return `${boden}-${fl?'flocken':re?'regen':w&&(c>=3||w.cov>=70)?'wolken':'klar'}-${zeit}`}
+const wxOn=()=>!S.settings.wxOff;
+function wxBand(){if(!wxOn())return '';wxLoad();return `<div class="wxb" id="wxb" aria-hidden="true" style="background-image:url(wetter/${wxName()}.webp)"></div>`}
+function wxShow(){const b=$('#wxb');if(b)b.style.backgroundImage=`url(wetter/${wxName()}.webp)`}
+async function wxLoad(){
+ const w=wxGet();if(WX.busy||w&&Date.now()-w.at<18e5)return;WX.busy=true;
+ try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}&current=weather_code,cloud_cover,snow_depth&timezone=Europe%2FBerlin`,{credentials:'omit',referrerPolicy:'no-referrer'});
+  if(r.ok){const j=(await r.json()).current;if(j&&Number.isFinite(j.weather_code)){localStorage.setItem(WX.key,JSON.stringify({at:Date.now(),c:j.weather_code,cov:j.cloud_cover||0,sd:j.snow_depth||0}));wxShow()}}
+ }catch{}finally{setTimeout(()=>{WX.busy=false},6e4)}}
+setInterval(()=>{if(!document.hidden&&$('#wxb')){wxLoad();wxShow()}},3e5);
+function wxCard(){const on=wxOn();return `<div class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b>Wetterbild auf der Startseite</b><div class="small mute">Zeigt das Wetter in Dresden. Wetterdaten: Open-Meteo.com</div></div><button class="tgl ${on?'on':''}" data-act="wx" role="switch" aria-checked="${on}" aria-label="Wetterbild auf der Startseite"></button></div>`}
 function vHome(){
  wrWeek=null;
  const t=today(),ym=ymOf(t),F=fin(ym),W=series('weight'),B=series('waist');
@@ -539,7 +561,7 @@ function vHome(){
   {c:'var(--read)',i:'book',b:'15 Minuten lesen',s:readT?`Heute ${readMin()[t]||15} Min · Tipp zum Ändern`:`${readM} Tage im ${MON[d.getMonth()]}`,done:readT,act:'read'},
   {c:'var(--study)',i:'cap',b:'30 Minuten Studium',s:stT?`Heute ${stT} Min · Tipp zum Ändern`:`${stM} Lerntage im ${MON[d.getMonth()]}`,done:stT>=30,act:'study'}
  ].filter(Boolean);
- return demoBar()+head(hello+', '+esc(S.settings.people[0]),`${WD[d.getDay()]==='So'?'Sonntag':fmtDay(t)==='Heute'?d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):''}`)+syncLine()+
+ return demoBar()+wxBand()+head(hello+', '+esc(S.settings.people[0]),`${WD[d.getDay()]==='So'?'Sonntag':fmtDay(t)==='Heute'?d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):''}`)+syncLine()+
  wrTile(true)+`<div class="grid tiles">
  <a class="tile" href="#finanzen" style="--c:var(--fin)"><div class="lab">${ic('wallet')}Rest im ${MON[+ym.slice(5)-1]}</div>
   <div><div class="big">${eur0.format(F.rest)}</div><div class="note">von ${eur0.format(F.income)} Budget</div>${perDay(F.rest,t)}</div>
@@ -1740,7 +1762,7 @@ function trTodayRows(){
 }
 function vSet(){
  const st=S.settings;
- return head('Mehr','Einstellungen und Daten')+trackersCard()+cdCard()+navCard()+
+ return head('Mehr','Einstellungen und Daten')+trackersCard()+cdCard()+navCard()+wxCard()+
  `<div class="split"><div class="card"><h2>Einstellungen</h2>
   <label class="f"><span>Dein Name</span><input id="p0" value="${esc(st.people[0])}"></label>
   <label class="f"><span>Name deiner Frau (für Einnahmen)</span><input id="p1" value="${esc(st.people[1])}"></label>
@@ -1760,7 +1782,7 @@ function vSet(){
   ${S.demo?'':'<button class="btn ghost full" data-confirm="all" style="color:var(--bad)">Alle Daten löschen</button>'}
   </div></div></div>
  ${trashCard()}
- <p class="small mute">Tracking · Version 0.56</p>`;
+ <p class="small mute">Tracking · Version 0.57</p>`;
 }
 
 function trashItems(){
@@ -1938,6 +1960,7 @@ function act(a){
  else if(a==='read')toggleDay('read',today());
  else if(a==='study')toggleDay('study',today());
  else if(a==='module')sModule();
+ else if(a==='wx'){S.settings.wxOff=!S.settings.wxOff;S.settings.u=Date.now();save();render()}
  else if(a==='tracker')sTracker();
  else if(a==='show')sShow();
 }
